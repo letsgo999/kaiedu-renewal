@@ -740,4 +740,50 @@
     });
   });
 
+  // ==========================================
+  // 첫 화면 3D — 정지 그림을 먼저 보여 주고, 여건이 되는 기기에서만 3D로 바꾼다
+  // ==========================================
+  (function () {
+    const canvas = document.getElementById('hero-3d');
+    const poster = document.getElementById('hero-poster');
+    if (!canvas || !poster) return;
+    const conn = navigator.connection || {};
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const savingData = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
+    const lowMemory = navigator.deviceMemory && navigator.deviceMemory < 4;
+    let hasWebGL = false;
+    try {
+      const probe = document.createElement('canvas');
+      hasWebGL = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
+    } catch (e) { /* WebGL 없음 */ }
+    if (reducedMotion || savingData || lowMemory || !hasWebGL) return;
+
+    function showPoster() { canvas.style.opacity = '0'; poster.style.opacity = ''; }
+    function show3d() { canvas.style.opacity = '0.8'; poster.style.opacity = '0'; }
+    function load() {
+      import('/static/hero/hero3d.js')
+        .then((m) => m.start(canvas, canvas.dataset.model, show3d, showPoster))
+        .catch(showPoster);
+    }
+    function whenIdle() {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(load, { timeout: 2500 });
+      else setTimeout(load, 600);
+    }
+    if (document.readyState === 'complete') whenIdle();
+    else window.addEventListener('load', whenIdle, { once: true });
+  })();
+
+  // ==========================================
+  // 상담·강사 등록 버튼 클릭 수 기록 (개인 정보 없이 버튼 이름과 쪽 주소만 남긴다)
+  // ==========================================
+  document.addEventListener('click', function (e) {
+    const link = e.target.closest && e.target.closest('a[href="/consult"], a[href="/instructor/register"]');
+    if (!link || !navigator.sendBeacon) return;
+    const kind = link.getAttribute('href') === '/consult' ? 'consult' : 'register';
+    const header = link.closest('header, nav');
+    const sections = Array.prototype.slice.call(document.querySelectorAll('main section'));
+    const where = header ? 'nav' : 's' + (sections.indexOf(link.closest('section')) + 1);
+    navigator.sendBeacon('/api/track', JSON.stringify({ name: kind + '_' + where, path: location.pathname }));
+  });
+
 })();
