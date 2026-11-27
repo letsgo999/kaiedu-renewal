@@ -63,7 +63,7 @@ export const renderer = jsxRenderer(({ children, title, description, currentPath
           rel="stylesheet"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,arrow_back,arrow_forward,bolt,check_circle,co_present,code,corporate_fare,forum,group,link,location_on,memory,menu,open_in_new,paid,person_add,rocket_launch,route,schedule,school,search,search_off,sell,send,shield,smart_toy,sort,terminal,verified,verified_user,work&display=block"
           rel="stylesheet"
         />
         <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
