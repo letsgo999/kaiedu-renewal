@@ -66,7 +66,8 @@ export async function start(canvas, glbUrl, onReady, onGiveUp) {
     if (!running) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     // 처음 90장 동안 느린 장면이 많으면(초당 약 25장 미만) 3D를 끄고 정지 그림으로 돌아간다.
-    if (frames < 90 && last) {
+    // 250ms 넘게 벌어진 간격은 기기가 느린 게 아니라 브라우저가 창을 쉬게 한 것이므로 세지 않는다.
+    if (frames < 90 && last && now - last < 250) {
       frames++;
       if (now - last > 40) slow++;
       if (frames === 90 && slow > 45) { giveUp(); return; }
