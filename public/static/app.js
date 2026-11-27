@@ -748,21 +748,43 @@
     const poster = document.getElementById('hero-poster');
     if (!canvas || !poster) return;
     const conn = navigator.connection || {};
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const savingData = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
-    const lowMemory = navigator.deviceMemory && navigator.deviceMemory < 4;
+    // 주소 끝에 ?3d=why 를 붙이면 3D가 켜졌는지, 꺼졌다면 왜 꺼졌는지 화면 아래에 보여 준다.
+    const debug = /[?&]3d=why/.test(location.search);
+    function say(text) {
+      if (!debug) return;
+      let box = document.getElementById('hero-3d-why');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'hero-3d-why';
+        box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;background:#000c;color:#fff;font:14px/1.5 sans-serif;padding:8px 12px;border-radius:8px;max-width:90vw';
+        document.body.appendChild(box);
+      }
+      box.textContent = text;
+    }
     let hasWebGL = false;
     try {
       const probe = document.createElement('canvas');
       hasWebGL = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
     } catch (e) { /* WebGL 없음 */ }
-    if (reducedMotion || savingData || lowMemory || !hasWebGL) return;
+    let off = '';
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) off = '기기 설정에서 "애니메이션 줄이기(삭제)"가 켜져 있음';
+    else if (conn.saveData) off = '브라우저의 "데이터 절약" 모드가 켜져 있음';
+    else if (/(^|-)2g$/.test(conn.effectiveType || '')) off = '통신 속도가 매우 느림(2G)';
+    else if (navigator.deviceMemory && navigator.deviceMemory < 2) off = '기기 메모리가 2GB 미만';
+    else if (!hasWebGL) off = '이 브라우저가 3D(WebGL)를 지원하지 않음';
+    if (off) { say('3D 꺼짐 — ' + off); return; }
 
-    function showPoster() { canvas.style.opacity = '0'; poster.style.opacity = ''; }
-    function show3d() { canvas.style.opacity = '0.8'; poster.style.opacity = '0'; }
+    const REASONS = { slow: '3D가 초당 20장 미만으로 느리게 돌아서 정지 그림으로 되돌림', lost: '브라우저가 3D 화면을 회수함' };
+    function showPoster(why) {
+      canvas.style.opacity = '0'; poster.style.opacity = '';
+      say('3D 꺼짐 — ' + (REASONS[why] || '3D 파일을 불러오지 못함: ' + (why && why.message ? why.message : why)));
+    }
+    function show3d() { canvas.style.opacity = '0.8'; poster.style.opacity = '0'; say('3D 켜짐 — 속도 재는 중'); }
+    function stats(fps) { say('3D 켜짐 — 초당 ' + fps + '장'); }
     function load() {
+      say('3D 불러오는 중');
       import('/static/hero/hero3d.js')
-        .then((m) => m.start(canvas, canvas.dataset.model, show3d, showPoster))
+        .then((m) => m.start(canvas, canvas.dataset.model, show3d, showPoster, stats))
         .catch(showPoster);
     }
     function whenIdle() {

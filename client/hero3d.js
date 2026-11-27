@@ -10,7 +10,7 @@ const CAMERA_Z = 11.5;   // Blender 카메라와 같은 거리
 const FOV = 19.5;        // Blender 카메라의 세로 시야각(도)
 const K_WIDTH = 2.796;   // Blender에서 키운 K의 가로 폭
 
-export async function start(canvas, glbUrl, onReady, onGiveUp) {
+export async function start(canvas, glbUrl, onReady, onGiveUp, onStats) {
   const gltf = await new GLTFLoader().loadAsync(glbUrl);
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   const maxRatio = matchMedia('(max-width: 768px)').matches ? 1.5 : 2;
@@ -60,17 +60,24 @@ export async function start(canvas, glbUrl, onReady, onGiveUp) {
   }, { passive: true });
 
   let visible = true, running = false, last = 0, t = 0;
-  let frames = 0, slow = 0, stopped = false;
+  let frames = 0, slow = 0, warm = 0, spent = 0, stopped = false;
 
   function frame(now) {
     if (!running) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
-    // 처음 90장 동안 느린 장면이 많으면(초당 약 25장 미만) 3D를 끄고 정지 그림으로 돌아간다.
-    // 250ms 넘게 벌어진 간격은 기기가 느린 게 아니라 브라우저가 창을 쉬게 한 것이므로 세지 않는다.
-    if (frames < 90 && last && now - last < 250) {
-      frames++;
-      if (now - last > 40) slow++;
-      if (frames === 90 && slow > 45) { giveUp(); return; }
+    // 느린 기기 판정: 페이지가 막 열릴 때는 다른 작업 때문에 누구나 버벅이므로 처음 40장은 세지 않는다.
+    // 그 뒤 120장 중 70% 이상이 느리면(초당 약 20장 미만) 3D를 끄고 정지 그림으로 돌아간다.
+    // 250ms 넘게 벌어진 간격은 브라우저가 창을 쉬게 한 것이므로 세지 않는다.
+    if (last && now - last < 250) {
+      warm++;
+      if (warm > 40 && frames < 120) {
+        frames++; spent += now - last;
+        if (now - last > 50) slow++;
+        if (frames === 120) {
+          if (onStats) onStats(Math.round(120000 / spent));
+          if (slow > 84) { giveUp('slow'); return; }
+        }
+      }
     }
     last = now; t += dt;
     netGroup.rotation.y += dt * 0.045;
@@ -86,14 +93,14 @@ export async function start(canvas, glbUrl, onReady, onGiveUp) {
     if (should && !running) { running = true; last = 0; requestAnimationFrame(frame); }
     else if (!should) running = false;
   }
-  function giveUp() {
+  function giveUp(why) {
     stopped = true; running = false;
     renderer.dispose();
-    if (onGiveUp) onGiveUp();
+    if (onGiveUp) onGiveUp(why);
   }
   new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; update(); }).observe(canvas);
   document.addEventListener('visibilitychange', update);
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); giveUp(); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); giveUp('lost'); });
 
   kGroup.rotation.set(-0.1, -0.42, 0);
   netGroup.rotation.set(0.2, 0.35, 0);
