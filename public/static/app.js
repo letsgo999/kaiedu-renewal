@@ -409,15 +409,16 @@
     const stepLabel = document.getElementById('step-label');
     const stepCount = document.getElementById('step-count');
     const progressBar = document.getElementById('progress-bar');
+    const roadmap = document.getElementById('consult-roadmap');
 
     const steps = [
-      { key: 'industry', q: '안녕하세요! 한국인공지능교육센터 AI 상담사입니다. 먼저 어떤 분야에서 일하고 계세요?', type: 'choice', options: cfg.industries },
-      { key: 'job_role', q: '직무가 어떻게 되세요?', type: 'choice', options: cfg.jobRoles },
-      { key: 'ai_experience', q: 'AI 활용 경험이 어느 정도 되세요?', type: 'choice', options: cfg.aiLevels },
-      { key: 'pain_point', q: '가장 해결하고 싶은 업무 고민이나 관심사를 자유롭게 적어주세요.', type: 'text', placeholder: '예: 보고서 작성에 너무 많은 시간이 듭니다. AI로 자동화하고 싶습니다.' },
-      { key: 'goal', q: '교육 목표가 무엇인가요?', type: 'choice', options: cfg.eduGoals },
-      { key: 'format_pref', q: '선호하는 교육 형태는?', type: 'choice', options: cfg.formats },
-      { key: 'budget', q: '예산이나 일정이 있으시면 알려주세요. (선택사항, 없으면 "건너뛰기" 클릭)', type: 'text-optional', placeholder: '예: 5월 중 시작, 1인당 50만원 이내' },
+      { key: 'industry', short: '분야', q: '안녕하세요! 먼저 어떤 분야에서 일하고 계신가요? 상단 선택 바에서 해당 분야를 눌러주세요.', type: 'choice', options: cfg.industries },
+      { key: 'job_role', short: '직무', q: '담당하고 계신 직무는 어떻게 되시나요?', type: 'choice', options: cfg.jobRoles },
+      { key: 'ai_experience', short: 'AI 경험', q: '현재 AI 활용 경험은 어느 정도이신가요?', type: 'choice', options: cfg.aiLevels },
+      { key: 'pain_point', short: '핵심 고민', q: '가장 해결하고 싶은 업무 고민이나 관심사를 상단 입력창에 자유롭게 적어주세요.', type: 'text', placeholder: '예: 보고서 작성에 너무 많은 시간이 듭니다. AI로 자동화하고 싶습니다.' },
+      { key: 'goal', short: '교육 목표', q: '이번 AI 교육의 핵심 목표가 무엇인가요?', type: 'choice', options: cfg.eduGoals },
+      { key: 'format_pref', short: '교육 형태', q: '선호하는 교육 진행 형태를 선택해주세요.', type: 'choice', options: cfg.formats },
+      { key: 'budget', short: '예산·일정', q: '희망 예산이나 일정이 있으시면 입력해주세요. (선택사항, 없으면 "건너뛰기")', type: 'text-optional', placeholder: '예: 다음 달 시작, 1인당 50만원 이내' },
     ];
 
     const answers = {};
@@ -435,18 +436,53 @@
       const pct = Math.round((stepIdx / steps.length) * 100);
       progressBar.style.width = pct + '%';
       stepCount.textContent = stepIdx + ' / ' + steps.length;
-      stepLabel.textContent = stepIdx === 0 ? '시작' : stepIdx >= steps.length ? '완료' : 'STEP ' + stepIdx;
+      if (stepIdx >= steps.length) {
+        stepLabel.textContent = '진단 완료';
+      } else {
+        stepLabel.textContent = 'STEP ' + (stepIdx + 1) + ' · ' + steps[stepIdx].short;
+      }
+
+      if (roadmap) {
+        roadmap.querySelectorAll('.roadmap-step').forEach((el, i) => {
+          el.classList.remove('is-active', 'is-done');
+          const numEl = el.querySelector('[data-step-num]');
+          const valEl = el.querySelector('[data-step-val]');
+          if (i < stepIdx) {
+            el.classList.add('is-done');
+            if (numEl) numEl.textContent = '✓';
+            if (valEl) {
+              const raw = String(answers[steps[i].key] || '');
+              valEl.textContent = raw.length > 8 ? raw.slice(0, 8) + '…' : raw;
+              valEl.title = raw;
+            }
+          } else if (i === stepIdx) {
+            el.classList.add('is-active');
+            if (numEl) numEl.textContent = String(i + 1);
+            if (valEl) valEl.textContent = '';
+          } else {
+            if (numEl) numEl.textContent = String(i + 1);
+            if (valEl) valEl.textContent = '';
+          }
+        });
+      }
     }
 
     function renderInput() {
       inputArea.innerHTML = '';
       if (stepIdx >= steps.length) return;
       const s = steps[stepIdx];
+      const badgeText = 'Q' + (stepIdx + 1) + ' · ' + s.short;
+
       if (s.type === 'choice') {
         const wrap = document.createElement('div');
-        wrap.className = 'flex flex-wrap gap-2';
+        wrap.className = 'consult-ribbon-wrap';
+        const badge = document.createElement('span');
+        badge.className = 'ribbon-badge';
+        badge.textContent = badgeText + ' 선택';
+        wrap.appendChild(badge);
         s.options.forEach(opt => {
           const btn = document.createElement('button');
+          btn.type = 'button';
           btn.className = 'chip';
           btn.textContent = opt;
           btn.addEventListener('click', () => answer(opt));
@@ -455,17 +491,23 @@
         inputArea.appendChild(wrap);
       } else {
         const wrap = document.createElement('div');
-        wrap.className = 'flex gap-2';
+        wrap.className = 'flex flex-wrap sm:flex-nowrap items-center gap-2';
+        const badge = document.createElement('span');
+        badge.className = 'ribbon-badge';
+        badge.textContent = badgeText + ' 입력';
+        wrap.appendChild(badge);
+
         const ta = document.createElement('input');
         ta.type = 'text';
-        ta.className = 'input-field flex-1';
+        ta.className = 'input-field flex-1 min-w-[200px]';
         ta.placeholder = s.placeholder || '';
         ta.addEventListener('keydown', e => {
           if (e.key === 'Enter') { e.preventDefault(); submit(); }
         });
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = 'btn btn-primary';
-        btn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+        btn.innerHTML = '<i class="fas fa-paper-plane"></i> 전송';
         btn.addEventListener('click', submit);
         function submit() {
           const v = ta.value.trim();
@@ -476,6 +518,7 @@
         wrap.appendChild(btn);
         if (s.type === 'text-optional') {
           const skip = document.createElement('button');
+          skip.type = 'button';
           skip.className = 'btn btn-secondary';
           skip.textContent = '건너뛰기';
           skip.addEventListener('click', () => answer('(건너뛰기)'));
@@ -496,14 +539,14 @@
         setTimeout(() => {
           addMsg(steps[stepIdx].q, 'bot');
           renderInput();
-        }, 400);
+        }, 260);
       } else {
         generateResult();
       }
     }
 
     async function generateResult() {
-      inputArea.innerHTML = '';
+      inputArea.innerHTML = '<div class="consult-ribbon-wrap"><span class="ribbon-badge"><i class="fas fa-spinner fa-spin"></i> AI 분석 중</span><span class="text-xs text-on-surface-variant">7단계 답변을 바탕으로 맞춤 커리큘럼과 강사를 설계하고 있습니다…</span></div>';
       addMsg('답변 감사합니다! AI가 맞춤 커리큘럼을 설계하는 중입니다... (최대 30초)', 'bot');
       const loadingDiv = document.createElement('div');
       loadingDiv.className = 'chat-msg chat-msg-bot animate-fade-in';
@@ -530,6 +573,7 @@
     function renderRetryButton() {
       inputArea.innerHTML = '';
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.className = 'btn btn-primary';
       btn.innerHTML = '<i class="fas fa-rotate"></i> 다시 시도';
       btn.addEventListener('click', () => location.reload());
@@ -537,6 +581,7 @@
     }
 
     function renderResult(data) {
+      chat.classList.add('is-result');
       const resultDiv = document.createElement('div');
       resultDiv.className = 'chat-msg chat-msg-bot animate-fade-in';
       resultDiv.style.maxWidth = '100%';
@@ -565,9 +610,10 @@
       msgs.scrollTop = msgs.scrollHeight;
 
       inputArea.innerHTML = `
-        <div class="flex gap-2 flex-wrap">
+        <div class="consult-ribbon-wrap">
+          <span class="ribbon-badge">설계 완료</span>
           <a href="/instructor/list" class="btn btn-primary"><i class="fas fa-users"></i> 모든 강사 보기</a>
-          <button class="btn btn-secondary" onclick="location.reload()"><i class="fas fa-rotate"></i> 다시 상담</button>
+          <button type="button" class="btn btn-secondary" onclick="location.reload()"><i class="fas fa-rotate"></i> 다시 상담</button>
         </div>
       `;
     }
@@ -598,7 +644,7 @@
       addMsg(steps[0].q, 'bot');
       renderInput();
       updateProgress();
-    }, 200);
+    }, 150);
   }
 
   // ==========================================
