@@ -11,67 +11,209 @@ const app = new Hono<{ Bindings: Bindings }>();
 
 // 상담 페이지 (챗봇 UI)
 app.get('/', (c) => {
+  const roadmapSteps = [
+    { n: 1, name: '분야' },
+    { n: 2, name: '직무' },
+    { n: 3, name: 'AI 경험' },
+    { n: 4, name: '핵심 고민' },
+    { n: 5, name: '교육 목표' },
+    { n: 6, name: '교육 형태' },
+    { n: 7, name: '예산·일정' },
+  ];
+
   return c.render(
     <>
-      {/* 히어로 */}
-      <section class="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto pt-12 pb-8 md:pt-16 md:pb-10 text-center">
-        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-glass border border-glass-border text-electric-cyan font-label-caps text-label-caps mb-6">
-          <span class="material-symbols-outlined text-base">smart_toy</span>
-          POWERED BY CLAUDE SONNET 4
+      <style dangerouslySetInnerHTML={{ __html: `
+        #consult-roadmap .roadmap-step {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          gap: 3px;
+        }
+        #consult-roadmap .roadmap-step:not(:last-child)::after {
+          content: '';
+          position: absolute;
+          top: 12px;
+          left: calc(50% + 14px);
+          right: calc(-50% + 14px);
+          height: 2px;
+          background: rgba(255,255,255,0.12);
+          transition: background 0.35s ease;
+        }
+        #consult-roadmap .roadmap-step.is-done:not(:last-child)::after {
+          background: linear-gradient(90deg, #00D9FF, rgba(139,92,246,0.75));
+        }
+        #consult-roadmap .roadmap-num {
+          position: relative;
+          z-index: 1;
+          width: 24px;
+          height: 24px;
+          border-radius: 9999px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 11px;
+          font-weight: 700;
+          border: 1px solid rgba(255,255,255,0.18);
+          background: rgba(11,15,18,0.9);
+          color: rgba(199,197,206,0.7);
+          transition: all 0.25s ease;
+        }
+        #consult-roadmap .roadmap-step.is-active .roadmap-num {
+          background: #00D9FF;
+          border-color: #00D9FF;
+          color: #0A0E27;
+          box-shadow: 0 0 12px rgba(0,217,255,0.55);
+          transform: scale(1.08);
+        }
+        #consult-roadmap .roadmap-step.is-done .roadmap-num {
+          background: rgba(0,217,255,0.16);
+          border-color: #00D9FF;
+          color: #00D9FF;
+        }
+        #consult-roadmap .roadmap-title {
+          font-size: 11px;
+          font-weight: 600;
+          color: rgba(199,197,206,0.65);
+          line-height: 1.2;
+          white-space: nowrap;
+        }
+        #consult-roadmap .roadmap-step.is-active .roadmap-title {
+          color: #00D9FF;
+        }
+        #consult-roadmap .roadmap-step.is-done .roadmap-title {
+          color: #e0e2e7;
+        }
+        #consult-roadmap .roadmap-val {
+          font-size: 10px;
+          color: rgba(0,217,255,0.85);
+          max-width: 78px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          min-height: 13px;
+          line-height: 1.2;
+        }
+        #consult-chat .consult-ribbon-wrap {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px;
+        }
+        #consult-chat .ribbon-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 4px 10px;
+          border-radius: 9999px;
+          background: rgba(0,217,255,0.12);
+          border: 1px solid rgba(0,217,255,0.35);
+          color: #00D9FF;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+        #consult-chat .consult-input-area .chip {
+          font-size: 12.5px;
+          padding: 5px 12px;
+          border-radius: 9999px;
+        }
+        #consult-chat .consult-input-area .input-field {
+          padding: 7px 12px;
+          font-size: 13px;
+        }
+        #consult-chat .consult-input-area .btn {
+          padding: 7px 14px;
+          font-size: 12.5px;
+        }
+        #consult-chat .chat-msg {
+          padding: 8px 13px;
+          border-radius: 12px;
+          line-height: 1.5;
+          font-size: 13.5px;
+        }
+        #consult-chat.is-result #chat-messages {
+          height: auto;
+          min-height: 360px;
+          max-height: 62vh;
+        }
+      ` }} />
+
+      {/* 컴팩트 히어로 */}
+      <section class="px-margin-mobile md:px-margin-desktop max-w-4xl mx-auto pt-4 pb-3 md:pt-5 md:pb-4 text-center">
+        <div class="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 mb-2">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-glass border border-glass-border text-electric-cyan font-label-caps text-[11px]">
+            <span class="material-symbols-outlined text-sm">smart_toy</span>
+            POWERED BY CLAUDE SONNET 4
+          </span>
+          <span class="hidden sm:inline-flex items-center gap-3 text-xs text-on-surface-variant">
+            <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-electric-cyan text-sm">check_circle</span>회원가입 불필요</span>
+            <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-electric-cyan text-sm">check_circle</span>100% 익명</span>
+            <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-electric-cyan text-sm">check_circle</span>베타 무료</span>
+          </span>
         </div>
-        <h1 class="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-5">
-          10분이면 <span class="text-electric-cyan text-glow">맞춤 커리큘럼</span>이<br class="hidden sm:block" />
-          손에 들어옵니다
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface leading-tight mb-1">
+          7단계 진단으로 <span class="text-electric-cyan text-glow">맞춤 커리큘럼</span>을 즉시 설계합니다
         </h1>
-        <p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mx-auto">
-          7가지 질문에 답하면 Claude AI가 주차별 학습 로드맵과 추천 도구,<br class="hidden sm:block" />
-          그리고 가장 잘 맞는 강사 3명을 자동 매칭해드립니다.
+        <p class="text-xs sm:text-sm text-on-surface-variant max-w-2xl mx-auto">
+          1~7단계 질문에 차례로 답하면 Claude AI가 주차별 학습 로드맵·추천 도구·맞춤 강사 3명을 자동 매칭해드립니다.
         </p>
-        <div class="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-on-surface-variant font-body-md text-sm">
-          <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-electric-cyan text-lg">check_circle</span> 회원가입 불필요</span>
-          <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-electric-cyan text-lg">check_circle</span> 100% 익명 처리</span>
-          <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-electric-cyan text-lg">check_circle</span> 베타 무료</span>
-        </div>
       </section>
 
       {/* 챗봇 */}
-      <div class="px-margin-mobile md:px-margin-desktop max-w-3xl mx-auto pb-20 relative z-10">
-        <div id="consult-chat" class="bg-surface-container-low/80 border border-glass-border rounded-xl backdrop-blur-md shadow-2xl overflow-hidden relative">
+      <div class="px-margin-mobile md:px-margin-desktop max-w-4xl mx-auto pb-8 relative z-10">
+        <div id="consult-chat" class="bg-surface-container-low/85 border border-glass-border rounded-xl backdrop-blur-md shadow-2xl overflow-hidden relative">
           <div class="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-electric-cyan to-transparent"></div>
 
           {/* 윈도우 헤더 */}
-          <div class="flex items-center justify-between px-5 py-3 border-b border-glass-border bg-surface-container-lowest/60">
-            <div class="flex items-center gap-1.5">
-              <span class="w-3 h-3 rounded-full bg-neon-violet/70"></span>
-              <span class="w-3 h-3 rounded-full bg-electric-cyan/40"></span>
-              <span class="w-3 h-3 rounded-full bg-on-surface-variant/30"></span>
+          <div class="flex items-center justify-between px-4 py-2 border-b border-glass-border bg-surface-container-lowest/70">
+            <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-neon-violet/70"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-electric-cyan/50"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-on-surface-variant/30"></span>
+              </div>
+              <span class="font-label-caps text-[11px] text-on-surface-variant ml-1">AI CONSULT · 7단계 맞춤 진단</span>
             </div>
-            <div class="font-label-caps text-label-caps text-on-surface-variant">AI CONSULT · CLAUDE SONNET 4</div>
-            <div class="w-12"></div>
-          </div>
-
-          {/* 진행률 */}
-          <div class="px-6 pt-4 pb-3 bg-surface-container-lowest/30">
-            <div class="flex justify-between font-label-caps text-label-caps mb-2">
-              <span id="step-label" class="text-electric-cyan">시작</span>
+            <div class="flex items-center gap-2.5 font-label-caps text-[11px]">
+              <span id="step-label" class="text-electric-cyan font-bold">STEP 1 · 분야</span>
               <span id="step-count" class="text-on-surface-variant">0 / 7</span>
             </div>
-            <div class="h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
-              <div id="progress-bar" class="h-full bg-gradient-to-r from-electric-cyan to-neon-violet box-glow transition-all duration-500" style="width: 0%"></div>
-            </div>
           </div>
 
-          {/* 메시지 영역 */}
-          <div id="chat-messages" class="consult-msgs px-6 py-6 min-h-[440px] max-h-[60vh] overflow-y-auto flex flex-col gap-3"></div>
+          {/* 진행 바 */}
+          <div class="h-1 bg-surface-container-highest overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-electric-cyan to-neon-violet box-glow transition-all duration-500" style="width: 0%"></div>
+          </div>
 
-          {/* 입력 영역 */}
-          <div id="chat-input-area" class="consult-input-area px-6 py-5 border-t border-glass-border bg-surface-container-lowest/60"></div>
+          {/* 1-2-3-4-5-6-7 로드맵 내비게이션 바 */}
+          <div id="consult-roadmap" class="px-3 sm:px-5 py-2.5 border-b border-glass-border bg-surface-container-lowest/45 overflow-x-auto">
+            <ol class="grid grid-cols-7 min-w-[560px] gap-1 items-start">
+              {roadmapSteps.map((item, idx) => (
+                <li class={`roadmap-step ${idx === 0 ? 'is-active' : ''}`} data-step={idx}>
+                  <span class="roadmap-num" data-step-num={idx}>{item.n}</span>
+                  <span class="roadmap-title">{item.name}</span>
+                  <span class="roadmap-val" data-step-val={idx}></span>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/* 상단 선택지 리본 바 */}
+          <div id="chat-input-area" class="consult-input-area px-4 sm:px-5 py-2.5 border-b border-electric-cyan/25 bg-surface-container-lowest/80"></div>
+
+          {/* 컴팩트 메시지 영역 */}
+          <div id="chat-messages" class="consult-msgs px-4 sm:px-5 py-3 h-[260px] sm:h-[275px] overflow-y-auto flex flex-col gap-2"></div>
         </div>
 
         {/* 신뢰 라인 */}
-        <div class="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-on-surface-variant/80 font-body-md text-xs">
-          <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-electric-cyan text-base">shield</span> 입력 정보는 커리큘럼 생성과 강사 매칭에만 사용</span>
-          <span class="hidden sm:inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-electric-cyan text-base">bolt</span> 평균 응답 15초 이내</span>
+        <div class="mt-2.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-on-surface-variant/80 text-xs">
+          <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-electric-cyan text-sm">shield</span> 입력 정보는 커리큘럼 생성과 강사 매칭에만 사용</span>
+          <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-electric-cyan text-sm">bolt</span> 평균 응답 15초 이내</span>
         </div>
       </div>
 
