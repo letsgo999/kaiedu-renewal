@@ -11,6 +11,26 @@ import staticPages from './routes/static-pages';
 
 const app = new Hono<{ Bindings: Bindings }>();
 
+// 버튼 클릭 수 기록 — 3D 개조 전후 비교용. 이름·쪽 주소·접속 주소만 저장한다.
+app.post('/api/track', async (c) => {
+  try {
+    const data = JSON.parse(await c.req.text()) as { name?: string; path?: string };
+    const name = String(data.name || '');
+    const path = String(data.path || '').slice(0, 120);
+    if (/^[a-z0-9_]{1,40}$/.test(name)) {
+      await c.env.DB.prepare(
+        'CREATE TABLE IF NOT EXISTS cta_clicks (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, path TEXT, host TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)'
+      ).run();
+      await c.env.DB.prepare('INSERT INTO cta_clicks (name, path, host) VALUES (?, ?, ?)')
+        .bind(name, path, new URL(c.req.url).host)
+        .run();
+    }
+  } catch (e) {
+    // 기록 실패는 방문자에게 영향을 주지 않는다
+  }
+  return c.body(null, 204);
+});
+
 // robots.txt — 모든 검색엔진/AI 크롤러 허용
 app.get('/robots.txt', (c) => {
   const body = `# 한국인공지능교육센터 (KAIEDU) — robots.txt

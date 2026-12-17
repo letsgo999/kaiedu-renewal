@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 80 540 560">
+  <defs>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22A6FF"/><stop offset="0.6" stop-color="#1F6BFF"/><stop offset="1" stop-color="#3A22E0"/></linearGradient>
+    <linearGradient id="up" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FA8FF"/><stop offset="1" stop-color="#1B3FE8"/></linearGradient>
+    <linearGradient id="low" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22C8FF"/><stop offset="0.55" stop-color="#3F5BFF"/><stop offset="1" stop-color="#A63CFF"/></linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1A2FD0"/><stop offset="1" stop-color="#6A2BE6"/></linearGradient>
+  </defs>
+  <path id="bar-shape" fill="url(#bar)" d="M122 108 H224 V592 Q224 610 206 610 H88 V142 Q88 108 122 108 Z"/>
+  <path id="fold-shape" fill="url(#fold)" d="M282 442 L428 610 H282 Z"/>
+  <path id="upper-arm" fill="url(#up)" d="M205 345 L385 165 H535 Q552 165 541 178 L296 432 Z"/>
+  <path id="lower-arm" fill="url(#low)" d="M298 432 L372 372 L572 596 Q580 610 565 610 H442 Z"/>
+  <g id="circuit" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M175 262 L150 288 L176 320 V470 L143 510 V610"/>
+    <path d="M120 320 L150 348 V400 L176 432"/>
+    <path d="M197 378 V500 L170 530 V560"/>
+    <path d="M118 425 L146 455 V490 H120 V610"/>
+    <path d="M172 572 V610"/>
+  </g>
+  <g id="nodes" fill="#FFFFFF">
+    <circle cx="175" cy="260" r="10"/><circle cx="120" cy="320" r="10"/><circle cx="197" cy="378" r="10"/>
+    <circle cx="118" cy="425" r="10"/><circle cx="120" cy="500" r="10"/><circle cx="172" cy="570" r="10"/>
+  </g>
+</svg>
