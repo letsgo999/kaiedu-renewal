@@ -148,7 +148,7 @@ app.get('/', (c) => {
         <div class="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 mb-2">
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-glass border border-glass-border text-electric-cyan font-label-caps text-[11px]">
             <span class="material-symbols-outlined text-sm">smart_toy</span>
-            POWERED BY CLAUDE SONNET 4
+            POWERED BY CLAUDE OPUS 5.5
           </span>
           <span class="hidden sm:inline-flex items-center gap-3 text-xs text-on-surface-variant">
             <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-electric-cyan text-sm">check_circle</span>회원가입 불필요</span>
