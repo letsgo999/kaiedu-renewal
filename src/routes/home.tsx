@@ -257,7 +257,7 @@ app.get('/', async (c) => {
             <div class="hidden md:block absolute top-8 left-0 w-full h-[2px] bg-glass-border z-0"></div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-12 relative z-10">
               <StepCard num="01" title="질문에 답하기" desc="업종·직무·AI 경험·고민·목표 등 7가지 질문에 답하세요. 회원가입 없이 익명으로 진행됩니다." />
-              <StepCard num="02" title="AI 커리큘럼 받기" desc="Claude Sonnet이 주차별 학습 로드맵과 추천 도구를 30초 안에 생성합니다." delay="0.2s" />
+              <StepCard num="02" title="AI 커리큘럼 받기" desc="Claude Opus 5.5가 주차별 학습 로드맵과 추천 도구를 30초 안에 생성합니다." delay="0.2s" />
               <StepCard num="03" title="강사 추천 + 연결" desc="태그·지역·바이브 코딩 점수 기반 매칭. 의뢰는 센터가 검토 후 안전하게 중개합니다." delay="0.4s" />
             </div>
           </div>
