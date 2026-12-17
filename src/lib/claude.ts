@@ -1,7 +1,7 @@
 // Claude API 호출 모듈
 import type { Bindings } from './types';
 
-const CLAUDE_MODEL = 'claude-sonnet-4-20250514';
+const CLAUDE_MODEL = 'claude-opus-5-5';
 const CLAUDE_API = 'https://api.anthropic.com/v1/messages';
 
 const SYSTEM_PROMPT = `당신은 한국인공지능교육센터(KAIEDU)의 AI 교육 커리큘럼 전문가입니다.
@@ -69,7 +69,7 @@ AI 경험: ${input.ai_experience || '미지정'}
 
   try {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 30000);
+    const timer = setTimeout(() => ctrl.abort(), 45000);
 
     const res = await fetch(CLAUDE_API, {
       method: 'POST',
@@ -81,7 +81,8 @@ AI 경험: ${input.ai_experience || '미지정'}
       signal: ctrl.signal,
       body: JSON.stringify({
         model: CLAUDE_MODEL,
-        max_tokens: 2000,
+        max_tokens: 4096,
+        output_config: { effort: 'low' },
         system: SYSTEM_PROMPT,
         messages: [{ role: 'user', content: userPrompt }],
       }),
@@ -94,7 +95,13 @@ AI 경험: ${input.ai_experience || '미지정'}
     }
 
     const data: any = await res.json();
-    const text: string = data.content?.[0]?.text || '';
+    const text: string = Array.isArray(data.content)
+      ? data.content
+          .filter((b: any) => b && b.type === 'text' && typeof b.text === 'string')
+          .map((b: any) => b.text)
+          .join('\n')
+          .trim()
+      : '';
     if (!text) return { ok: false, error: '응답이 비어 있습니다.' };
 
     const keywordsMatch = text.match(/KEYWORDS:\s*(.+?)(?:\n|$)/);
@@ -105,7 +112,7 @@ AI 경험: ${input.ai_experience || '미지정'}
     const curriculum = text.replace(/KEYWORDS:\s*.+?(?:\n|$)/, '').trim();
     return { ok: true, curriculum, keywords };
   } catch (e: any) {
-    if (e.name === 'AbortError') return { ok: false, error: '응답 시간 초과 (30초). 잠시 후 다시 시도해주세요.' };
+    if (e.name === 'AbortError') return { ok: false, error: '응답 시간 초과 (45초). 잠시 후 다시 시도해주세요.' };
     return { ok: false, error: e.message || '알 수 없는 오류' };
   }
 }
