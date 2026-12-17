@@ -7,64 +7,62 @@ const app = new Hono<{ Bindings: Bindings }>();
 app.get('/about', (c) => {
   return c.render(
     <>
-      {/* 다크 미니 히어로 */}
-      <section class="hero-dark">
-        <div class="orb orb-1" style="width:300px;height:300px;top:-60px;right:5%;"></div>
-        <div class="orb orb-2" style="width:240px;height:240px;bottom:-100px;left:10%;"></div>
-        <div class="orb orb-3" style="width:200px;height:200px;top:30%;right:30%;"></div>
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 pt-14 pb-16 sm:pt-20 sm:pb-20 animate-slide-up">
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs font-medium text-slate-200 mb-6">
-            <i class="fas fa-microchip text-[10px]"></i>
-            ABOUT KAIEDU
-          </div>
-          <h1 class="font-display font-extrabold tracking-tight text-white text-4xl sm:text-5xl lg:text-6xl leading-[1.05]">
-            대한민국 AI 교육의<br />
-            <span class="text-gradient-neon">표준을 설계합니다</span>
-          </h1>
-          <p class="mt-7 text-lg text-slate-300/90 leading-relaxed max-w-3xl">
-            한국인공지능교육센터(KAIEDU)는 2025년 5월 설립된 신생 교육 매칭 플랫폼입니다.<br class="hidden sm:block" />
-            AI 강의가 가능한 인력과 AI 교육이 필요한 기업·기관·개인을 연결하는<br class="hidden sm:block" />
-            <span class="text-white">국내 최초의 통합 매칭 서비스</span>를 지향합니다.
-          </p>
+      {/* 히어로 */}
+      <section class="px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto pt-12 pb-10 md:pt-16 md:pb-12 text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-glass border border-glass-border text-electric-cyan font-label-caps text-label-caps mb-6">
+          <span class="material-symbols-outlined text-base">memory</span>
+          ABOUT KAIEDU
         </div>
-        <div class="gradient-divider"></div>
+        <h1 class="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-6">
+          대한민국 AI 교육의<br />
+          <span class="text-electric-cyan text-glow">표준을 설계합니다</span>
+        </h1>
+        <p class="font-body-lg text-body-lg text-on-surface-variant max-w-3xl mx-auto leading-relaxed">
+          한국인공지능교육센터(KAIEDU)는 2025년 5월 설립된 신생 교육 매칭 플랫폼입니다.<br class="hidden sm:block" />
+          AI 강의가 가능한 인력과 AI 교육이 필요한 기업·기관·개인을 연결하는<br class="hidden sm:block" />
+          <span class="text-on-surface font-medium">국내 최초의 통합 매칭 서비스</span>를 지향합니다.
+        </p>
       </section>
 
-      <div class="max-w-4xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
-        <section class="bg-white border border-slate-200 rounded-2xl p-8 mb-8 reveal shadow-sm">
-          <div class="flex items-center gap-2 mb-5">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white">
-              <i class="fas fa-bullseye text-sm"></i>
+      <div class="px-margin-mobile md:px-margin-desktop max-w-4xl mx-auto pb-20 space-y-8 relative z-10">
+        {/* 우리가 해결하는 문제 */}
+        <section class="bg-surface-container-low/80 border border-glass-border rounded-xl p-7 sm:p-10 backdrop-blur-md shadow-2xl relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-electric-cyan/70 to-transparent"></div>
+          <div class="flex items-center gap-3 mb-5">
+            <div class="w-10 h-10 rounded-lg bg-electric-cyan/10 border border-electric-cyan/25 flex items-center justify-center text-electric-cyan">
+              <span class="material-symbols-outlined text-xl">bolt</span>
             </div>
-            <h2 class="text-xl font-bold text-brand-ink">우리가 해결하는 문제</h2>
+            <h2 class="font-headline-md text-headline-md font-bold text-on-surface">우리가 해결하는 문제</h2>
           </div>
-          <p class="text-brand-ink leading-relaxed mb-5">
+          <p class="text-on-surface-variant leading-relaxed mb-6">
             정부 예산이 공격적으로 집행되고 있음에도 불구하고, 실질적으로 기업·기관에 파견할 수 있는
             훈련된 AI 강사 인력이 절대적으로 부족합니다. 기술 변화 속도가 너무 빨라 강사 스스로도
             최신 트렌드를 따라가기 어려운 상황입니다.
           </p>
-          <div class="grid sm:grid-cols-2 gap-4 mt-6">
-            <div class="relative p-5 rounded-xl bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5 border border-brand-primary/10">
-              <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-brand-primary to-brand-secondary rounded-l-xl"></div>
-              <div class="text-[11px] tracking-[0.2em] text-brand-secondary font-bold mb-1.5">SUPPLY · 공급 측</div>
-              <p class="text-sm text-brand-ink leading-relaxed">AI 강의 가능 인력이 자신을 홍보하고 기관에 발견될 수 있는 채널 제공</p>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div class="relative p-5 rounded-xl bg-surface-container-lowest/75 border border-glass-border overflow-hidden">
+              <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-electric-cyan to-neon-violet"></div>
+              <div class="text-xs tracking-[0.18em] text-electric-cyan font-bold mb-2 pl-2">SUPPLY · 공급 측</div>
+              <p class="text-sm text-on-surface-variant leading-relaxed pl-2">AI 강의 가능 인력이 자신을 홍보하고 기관에 발견될 수 있는 채널 제공</p>
             </div>
-            <div class="relative p-5 rounded-xl bg-gradient-to-br from-cyan-50 to-blue-50 border border-cyan-100">
-              <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-neon-cyan to-neon-blue rounded-l-xl"></div>
-              <div class="text-[11px] tracking-[0.2em] text-neon-blue font-bold mb-1.5">DEMAND · 수요 측</div>
-              <p class="text-sm text-brand-ink leading-relaxed">자신에게 맞는 커리큘럼과 강사를 한 번에 찾는 경험 제공</p>
+            <div class="relative p-5 rounded-xl bg-surface-container-lowest/75 border border-glass-border overflow-hidden">
+              <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-neon-violet to-electric-cyan"></div>
+              <div class="text-xs tracking-[0.18em] text-neon-violet font-bold mb-2 pl-2">DEMAND · 수요 측</div>
+              <p class="text-sm text-on-surface-variant leading-relaxed pl-2">자신에게 맞는 커리큘럼과 강사를 한 번에 찾는 경험 제공</p>
             </div>
           </div>
         </section>
 
-        <section class="bg-white border border-slate-200 rounded-2xl p-8 mb-8 reveal shadow-sm">
-          <div class="flex items-center gap-2 mb-6">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-blue flex items-center justify-center text-white">
-              <i class="fas fa-star text-sm"></i>
+        {/* 차별화 포인트 */}
+        <section class="bg-surface-container-low/80 border border-glass-border rounded-xl p-7 sm:p-10 backdrop-blur-md shadow-2xl relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-neon-violet/70 to-transparent"></div>
+          <div class="flex items-center gap-3 mb-7">
+            <div class="w-10 h-10 rounded-lg bg-neon-violet/15 border border-neon-violet/30 flex items-center justify-center text-electric-cyan">
+              <span class="material-symbols-outlined text-xl">verified</span>
             </div>
-            <h2 class="text-xl font-bold text-brand-ink">차별화 포인트</h2>
+            <h2 class="font-headline-md text-headline-md font-bold text-on-surface">차별화 포인트</h2>
           </div>
-          <div class="space-y-5">
+          <div class="space-y-6">
             <Diff num="01" title="AI 전문 강사 특화">
               범용 튜터 플랫폼이 아닌, AI 교육에만 집중한 국내 유일의 매칭 서비스
             </Diff>
@@ -80,32 +78,36 @@ app.get('/about', (c) => {
           </div>
         </section>
 
-        <section class="relative rounded-3xl overflow-hidden bg-ink-900 p-10 sm:p-12 reveal">
-          <div class="orb orb-1" style="top:-100px;right:-50px;width:280px;height:280px;"></div>
-          <div class="orb orb-3" style="bottom:-80px;left:20%;width:200px;height:200px;"></div>
+        {/* 함께 만들어갑니다 CTA */}
+        <section class="relative rounded-2xl overflow-hidden bg-surface-container-low/90 border border-electric-cyan/20 p-8 sm:p-12 backdrop-blur-md shadow-2xl">
+          <div class="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-electric-cyan to-transparent"></div>
+          <div class="pointer-events-none absolute -top-24 -right-16 w-72 h-72 rounded-full bg-electric-cyan/10 blur-[80px]"></div>
+          <div class="pointer-events-none absolute -bottom-24 left-1/4 w-64 h-64 rounded-full bg-neon-violet/10 blur-[80px]"></div>
           <div class="relative">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass text-[11px] font-medium text-neon-cyan mb-5">
-              <span class="live-dot" style="background:#00D9FF"></span>
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-glass border border-glass-border text-electric-cyan font-label-caps text-label-caps mb-5">
+              <span class="w-2 h-2 rounded-full bg-electric-cyan shadow-[0_0_8px_#00D9FF]"></span>
               BETA · 100% FREE
             </div>
-            <h2 class="text-2xl sm:text-3xl font-bold mb-4 text-white tracking-tight">함께 만들어갑니다</h2>
-            <p class="text-slate-300 leading-relaxed mb-7 max-w-2xl">
+            <h2 class="text-2xl sm:text-3xl font-bold mb-4 text-on-surface tracking-tight">함께 만들어갑니다</h2>
+            <p class="text-on-surface-variant leading-relaxed mb-8 max-w-2xl">
               베타 기간 동안 강사 등록과 커리큘럼 상담 모두 100% 무료로 제공합니다.<br class="hidden sm:block" />
               여러분의 참여가 곧 대한민국 AI 교육 생태계의 표준이 됩니다.
             </p>
             <div class="flex flex-wrap gap-3">
-              <a href="/instructor/register" class="btn btn-neon">
-                <i class="fas fa-user-plus"></i> 강사로 참여하기
+              <a href="/instructor/register" class="inline-flex items-center gap-2 bg-electric-cyan text-deep-space px-7 py-3.5 rounded-full font-bold hover:brightness-110 transition-all box-glow">
+                <span class="material-symbols-outlined text-lg">person_add</span>
+                강사로 참여하기
               </a>
-              <a href="/consult" class="btn btn-glass">
-                <i class="fas fa-comments"></i> 상담 시작하기
+              <a href="/consult" class="inline-flex items-center gap-2 bg-glass border border-glass-border text-on-surface px-7 py-3.5 rounded-full font-semibold hover:border-electric-cyan/50 hover:text-electric-cyan transition-all">
+                <span class="material-symbols-outlined text-lg">forum</span>
+                상담 시작하기
               </a>
             </div>
           </div>
         </section>
       </div>
     </>,
-    { title: '센터 소개', currentPath: '/about' }
+    { title: '센터 소개', currentPath: '/about', variant: 'stitch' }
   );
 });
 
@@ -113,12 +115,12 @@ function Diff({ num, title, children }: any) {
   return (
     <div class="flex gap-5 group">
       <div class="shrink-0">
-        <div class="text-gradient-neon font-extrabold text-2xl tracking-tight w-14">{num}</div>
-        <div class="h-px w-10 bg-gradient-to-r from-neon-cyan to-transparent mt-2 group-hover:w-14 transition-all"></div>
+        <div class="text-electric-cyan text-glow font-extrabold text-2xl tracking-tight w-14">{num}</div>
+        <div class="h-px w-10 bg-gradient-to-r from-electric-cyan to-transparent mt-2 group-hover:w-14 transition-all"></div>
       </div>
       <div>
-        <div class="font-bold mb-1.5 text-brand-ink">{title}</div>
-        <p class="text-sm text-brand-sub leading-relaxed">{children}</p>
+        <div class="font-bold mb-1.5 text-on-surface">{title}</div>
+        <p class="text-sm text-on-surface-variant leading-relaxed">{children}</p>
       </div>
     </div>
   );
@@ -133,18 +135,15 @@ app.get('/legal/terms', (c) => {
       <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-5 text-sm leading-relaxed">
         <section>
           <h2 class="font-bold mb-2">제1조 (목적)</h2>
-          <p>본 약관은 한국인공지능교육센터(이하 "센터")가 운영하는 kaiedu.center 플랫폼(이하 "서비스")을 이용함에 있어
-          센터와 회원의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.</p>
+          <p>본 약관은 한국인공지능교육센터(이하 "센터")가 운영하는 kaiedu.center 플랫폼(이하 "서비스")을 이용함에 있어 센터와 회원의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.</p>
         </section>
         <section>
           <h2 class="font-bold mb-2">제2조 (용어의 정의)</h2>
-          <p>"강사"란 본 서비스에 자신의 프로필을 등록하고 강의 의뢰를 받고자 하는 개인을 말합니다.
-          "수요자"란 AI 교육이 필요한 개인 또는 기관을 말합니다.</p>
+          <p>"강사"란 본 서비스에 자신의 프로필을 등록하고 강의 의뢰를 받고자 하는 개인을 말합니다. "수요자"란 AI 교육이 필요한 개인 또는 기관을 말합니다.</p>
         </section>
         <section>
           <h2 class="font-bold mb-2">제3조 (서비스의 제공)</h2>
-          <p>센터는 강사 프로필 게시, AI 기반 커리큘럼 추천, 강사 매칭 중개 등의 서비스를 제공합니다.
-          베타 기간 동안 모든 서비스는 무료로 제공됩니다.</p>
+          <p>센터는 강사 프로필 게시, AI 기반 커리큘럼 추천, 강사 매칭 중개 등의 서비스를 제공합니다. 베타 기간 동안 모든 서비스는 무료로 제공됩니다.</p>
         </section>
         <section>
           <h2 class="font-bold mb-2">제4조 (강사의 의무)</h2>
@@ -152,13 +151,11 @@ app.get('/legal/terms', (c) => {
         </section>
         <section>
           <h2 class="font-bold mb-2">제5조 (의뢰 중개)</h2>
-          <p>수요자의 강사 의뢰는 센터의 검토를 거쳐 강사에게 전달됩니다. 센터는 강의 계약 자체의 당사자가 아니며,
-          강의 품질·내용·금전 거래에 대한 직접적 책임을 지지 않습니다.</p>
+          <p>수요자의 강사 의뢰는 센터의 검토를 거쳐 강사에게 전달됩니다. 센터는 강의 계약 자체의 당사자가 아니며, 강의 품질·내용·금전 거래에 대한 직접적 책임을 지지 않습니다.</p>
         </section>
         <section>
           <h2 class="font-bold mb-2">제6조 (지적재산권)</h2>
-          <p>강사가 등록한 포트폴리오·자료의 저작권은 강사 본인에게 귀속됩니다.
-          센터는 서비스 운영 목적으로만 해당 자료를 게시·노출합니다.</p>
+          <p>강사가 등록한 포트폴리오·자료의 저작권은 강사 본인에게 귀속됩니다. 센터는 서비스 운영 목적으로만 해당 자료를 게시·노출합니다.</p>
         </section>
         <section>
           <h2 class="font-bold mb-2">제7조 (면책)</h2>
