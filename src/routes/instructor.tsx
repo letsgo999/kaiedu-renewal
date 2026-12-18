@@ -87,6 +87,13 @@ app.get('/register', (c) => {
           <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px] text-electric-cyan">check_circle</span> 1~2일 내 심사</span>
           <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px] text-electric-cyan">check_circle</span> 자가 수정 가능</span>
         </div>
+        <div class="mt-4">
+          <a href="/instructor/my" class="inline-flex items-center gap-1.5 text-sm text-electric-cyan hover:underline">
+            <span class="material-symbols-outlined text-base">verified_user</span>
+            이미 강사로 등록하셨나요? 내 프로필 수시 조회 · 수정하기
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </a>
+        </div>
       </section>
 
       <div class="px-margin-mobile md:px-margin-desktop max-w-3xl mx-auto pb-24">
@@ -380,6 +387,9 @@ app.get('/list', async (c) => {
               <a href="/instructor/register" class="inline-flex items-center gap-2 border border-glass-border bg-glass-fill backdrop-blur-md text-on-surface px-6 py-3 rounded-full hover:border-electric-cyan hover:text-electric-cyan transition-all">
                 <span class="material-symbols-outlined text-[20px]">person_add</span> 강사 등록
               </a>
+            <a href="/instructor/my" class="inline-flex items-center gap-2 border border-glass-border bg-glass-fill backdrop-blur-md text-on-surface px-5 py-3 rounded-full hover:border-electric-cyan hover:text-electric-cyan transition-all">
+              <span class="material-symbols-outlined text-[20px]">verified_user</span> 내 프로필 조회·수정
+            </a>
             </div>
           </div>
 
@@ -548,6 +558,95 @@ app.get('/list', async (c) => {
     </>,
     { title: '강사 찾기', currentPath: '/instructor/list', variant: 'stitch' }
   );
+});
+
+// 내 프로필 수시 조회 · 수정 본인 확인 페이지
+app.get('/my', (c) => {
+  return c.render(
+    <>
+      <StitchInstructorStyles />
+      <section class="px-margin-mobile md:px-margin-desktop max-w-2xl mx-auto pt-10 pb-6 md:pt-14 md:pb-8 text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-glass border border-glass-border text-electric-cyan font-label-caps text-label-caps mb-5">
+          <span class="material-symbols-outlined text-base">verified_user</span>
+          INSTRUCTOR SELF-SERVICE
+        </div>
+        <h1 class="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-4">
+          내 프로필 <span class="text-electric-cyan text-glow">수시 조회 · 수정</span>
+        </h1>
+        <p class="font-body-lg text-body-lg text-on-surface-variant max-w-xl mx-auto">
+          등록하신 이름·이메일·전화번호로 본인 확인 후<br class="hidden sm:block" />
+          프로필 승인 상태 확인과 정보 수정을 언제든 직접 진행할 수 있습니다.
+        </p>
+      </section>
+
+      <div class="px-margin-mobile md:px-margin-desktop max-w-xl mx-auto pb-20 relative z-10">
+        <div class="bg-surface-container-low/85 border border-glass-border rounded-xl backdrop-blur-md shadow-2xl overflow-hidden relative p-6 sm:p-8">
+          <div class="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-electric-cyan to-transparent"></div>
+          <form id="instructor-lookup-form" class="space-y-5">
+            <div>
+              <label class="form-label" for="lookup-name">이름 (실명) *</label>
+              <input id="lookup-name" type="text" name="name" class="form-input" placeholder="예: 홍길동" required />
+            </div>
+            <div>
+              <label class="form-label" for="lookup-email">등록 이메일 *</label>
+              <input id="lookup-email" type="email" name="email" class="form-input" placeholder="예: name@example.com" required />
+            </div>
+            <div>
+              <label class="form-label" for="lookup-phone">등록 전화번호 또는 뒷 4자리</label>
+              <input id="lookup-phone" type="tel" name="phone" class="form-input" placeholder="예: 8775 또는 010-2216-8775 (미등록 시 비워두세요)" />
+              <p class="text-xs text-on-surface-variant/75 mt-1.5">전화번호를 등록하신 경우 전체 번호 또는 뒷 4자리 숫자만 입력하셔도 확인됩니다.</p>
+            </div>
+            <div id="lookup-error" class="hidden rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"></div>
+            <button type="submit" id="lookup-submit-btn" class="w-full inline-flex items-center justify-center gap-2 bg-electric-cyan text-deep-space px-6 py-3.5 rounded-full font-bold hover:brightness-110 transition-all box-glow">
+              <span class="material-symbols-outlined text-lg">verified_user</span>
+              본인 확인 후 내 프로필 열기
+              <span class="material-symbols-outlined text-lg">arrow_forward</span>
+            </button>
+          </form>
+          <div class="mt-6 pt-5 border-t border-glass-border space-y-2 text-xs text-on-surface-variant">
+            <p class="flex items-center gap-1.5"><span class="material-symbols-outlined text-electric-cyan text-sm">shield</span>본인 확인 완료 시 90일간 유효한 전용 수정 페이지로 이동하며, 저장할 때마다 유효기간이 자동 연장됩니다.</p>
+            <p class="flex items-center gap-1.5"><span class="material-symbols-outlined text-electric-cyan text-sm">person_add</span>아직 강사로 등록하지 않으셨나요? <a href="/instructor/register" class="text-electric-cyan hover:underline font-medium">강사 등록하기 →</a></p>
+          </div>
+        </div>
+      </div>
+    </>,
+    { title: '내 프로필 조회 · 수정', currentPath: '/instructor', variant: 'stitch' }
+  );
+});
+
+// 본인 확인 후 자가 조회 · 수정 링크 발급 API
+app.post('/api/my-lookup', async (c) => {
+  try {
+    const body = await c.req.json();
+    const name = String(body?.name || '').trim();
+    const email = String(body?.email || '').trim().toLowerCase();
+    const phoneInput = String(body?.phone || '').replace(/\D/g, '');
+    if (!name || !email || !isEmail(email)) {
+      return c.json({ ok: false, error: '이름과 올바른 이메일 주소를 입력해주세요.' }, 400);
+    }
+    const row = await c.env.DB.prepare(
+      `SELECT id, name, email, phone, status, edit_token FROM instructors WHERE LOWER(TRIM(email)) = ?`
+    ).bind(email).first<any>();
+    const failMsg = '입력하신 이름·이메일·전화번호와 일치하는 강사 정보를 찾을 수 없습니다.';
+    if (!row || String(row.name || '').trim() !== name) {
+      return c.json({ ok: false, error: failMsg }, 401);
+    }
+    const storedDigits = String(row.phone || '').replace(/\D/g, '');
+    if (storedDigits.length >= 4) {
+      const matched = phoneInput.length >= 4 && (phoneInput === storedDigits || storedDigits.endsWith(phoneInput));
+      if (!matched) return c.json({ ok: false, error: failMsg }, 401);
+    } else if (phoneInput.length > 0) {
+      return c.json({ ok: false, error: failMsg }, 401);
+    }
+    const token = row.edit_token || generateToken();
+    const expiresAt = isoExpiresIn(90);
+    await c.env.DB.prepare(
+      `UPDATE instructors SET edit_token = ?, edit_token_expires_at = ? WHERE id = ?`
+    ).bind(token, expiresAt, row.id).run();
+    return c.json({ ok: true, id: row.id, name: row.name, status: row.status, edit_url: `/instructor/edit/${token}`, public_url: `/instructor/${row.id}` });
+  } catch (e: any) {
+    return c.json({ ok: false, error: e.message || '조회 중 오류가 발생했습니다.' }, 500);
+  }
 });
 
 // ============================================
@@ -739,6 +838,9 @@ app.get('/:id', async (c) => {
             <a href="/instructor/list" class="inline-flex items-center gap-1 text-label-caps font-label-caps text-on-surface-variant hover:text-electric-cyan transition-colors">
               <span class="material-symbols-outlined text-[16px]">arrow_back</span> 다른 강사 둘러보기
             </a>
+            <a href="/instructor/my" class="mt-2 block text-center text-xs text-on-surface-variant/80 hover:text-electric-cyan transition-colors">
+              본인 프로필이신가요? 정보 직접 수정하기 →
+            </a>
           </div>
         </aside>
       </div>
@@ -752,142 +854,154 @@ app.get('/:id', async (c) => {
 // ============================================
 app.get('/edit/:token', async (c) => {
   const token = c.req.param('token');
-  const row = await c.env.DB.prepare(
-    `SELECT * FROM instructors WHERE edit_token = ?`
-  ).bind(token).first<any>();
+  const row = await c.env.DB.prepare(`SELECT * FROM instructors WHERE edit_token = ?`).bind(token).first<any>();
 
   if (!row) {
     return c.render(
-      <div class="max-w-xl mx-auto px-4 py-20 text-center">
-        <i class="fas fa-circle-exclamation text-5xl text-amber-500 mb-4"></i>
-        <h1 class="text-2xl font-bold mb-2">유효하지 않은 링크</h1>
-        <p class="text-brand-sub">수정 링크가 유효하지 않거나 만료되었습니다.</p>
-      </div>, { title: '오류' }
+      <div class="px-margin-mobile max-w-xl mx-auto py-20 text-center">
+        <div class="bg-surface-container-low/85 border border-glass-border rounded-xl p-8 backdrop-blur-md">
+          <span class="material-symbols-outlined text-5xl text-amber-400 mb-3 block">shield</span>
+          <h1 class="text-2xl font-bold text-on-surface mb-2">유효하지 않은 수정 링크</h1>
+          <p class="text-sm text-on-surface-variant mb-6">아래에서 본인 확인 후 내 프로필을 바로 열 수 있습니다.</p>
+          <a href="/instructor/my" class="inline-flex items-center gap-2 bg-electric-cyan text-deep-space px-6 py-3 rounded-full font-bold box-glow">
+            <span class="material-symbols-outlined text-lg">verified_user</span> 내 프로필 다시 조회하기
+          </a>
+        </div>
+      </div>,
+      { title: '수정 링크 오류', currentPath: '/instructor', variant: 'stitch' }
     );
   }
   if (row.edit_token_expires_at && new Date(row.edit_token_expires_at).getTime() < Date.now()) {
     return c.render(
-      <div class="max-w-xl mx-auto px-4 py-20 text-center">
-        <i class="fas fa-clock text-5xl text-amber-500 mb-4"></i>
-        <h1 class="text-2xl font-bold mb-2">링크가 만료되었습니다</h1>
-        <p class="text-brand-sub mb-6">관리자에게 새 수정 링크 발송을 요청해주세요.</p>
-        <a href="/" class="btn btn-primary">메인으로</a>
-      </div>, { title: '만료' }
+      <div class="px-margin-mobile max-w-xl mx-auto py-20 text-center">
+        <div class="bg-surface-container-low/85 border border-glass-border rounded-xl p-8 backdrop-blur-md">
+          <span class="material-symbols-outlined text-5xl text-amber-400 mb-3 block">schedule</span>
+          <h1 class="text-2xl font-bold text-on-surface mb-2">수정 링크가 만료되었습니다</h1>
+          <p class="text-sm text-on-surface-variant mb-6">본인 확인을 거치면 90일간 유효한 수정 링크로 즉시 다시 접속할 수 있습니다.</p>
+          <a href="/instructor/my" class="inline-flex items-center gap-2 bg-electric-cyan text-deep-space px-6 py-3 rounded-full font-bold box-glow">
+            <span class="material-symbols-outlined text-lg">verified_user</span> 본인 확인 후 링크 재발급
+          </a>
+        </div>
+      </div>,
+      { title: '수정 링크 만료', currentPath: '/instructor', variant: 'stitch' }
     );
   }
 
   const tags = safeJsonArray<string>(row.specialty_tags);
   const audiences = safeJsonArray<string>(row.target_audience);
   const projects = safeJsonArray<any>(row.vibe_coding_projects);
+  const expiresDate = row.edit_token_expires_at ? String(row.edit_token_expires_at).slice(0, 10) : '';
+  const statusLabel = row.status === 'approved' ? '승인됨 · 공개 중' : row.status === 'pending' ? '심사 대기 중' : '반려됨';
+  const statusClass = row.status === 'approved'
+    ? 'border-electric-cyan/40 bg-electric-cyan/15 text-electric-cyan'
+    : row.status === 'pending'
+    ? 'border-amber-400/40 bg-amber-400/15 text-amber-300'
+    : 'border-rose-400/40 bg-rose-400/15 text-rose-300';
 
   return c.render(
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-      <h1 class="text-3xl font-bold mb-2">프로필 수정</h1>
-      <p class="text-brand-sub mb-8">
-        현재 상태:{' '}
-        <span class={`badge badge-status-${row.status}`}>{
-          row.status === 'pending' ? '심사 대기' :
-          row.status === 'approved' ? '승인됨 (공개)' : '반려됨'
-        }</span>
-      </p>
-
-      <form id="instructor-edit-form" class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5"
-            data-id={row.id} data-token={token}>
-        <div class="grid sm:grid-cols-2 gap-4">
+    <>
+      <StitchInstructorStyles />
+      <div class="px-margin-mobile md:px-margin-desktop max-w-3xl mx-auto py-10 sm:py-12 relative z-10">
+        <div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <label class="label">이름</label>
-            <input type="text" name="name" value={row.name} class="input-field" required />
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-glass border border-glass-border text-electric-cyan font-label-caps text-[11px] mb-3">
+              <span class="material-symbols-outlined text-sm">verified_user</span>
+              MY INSTRUCTOR PROFILE
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">{row.name} 강사님 프로필 조회 · 수정</h1>
+            <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+              <span class={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-semibold ${statusClass}`}>
+                <span class="material-symbols-outlined text-sm">check_circle</span>
+                {statusLabel}
+              </span>
+              {expiresDate && <span class="text-on-surface-variant">링크 유효기간: {expiresDate} (저장 시 90일 자동 연장)</span>}
+            </div>
           </div>
+          <div class="flex flex-wrap items-center gap-2">
+            {row.status === 'approved' && (
+              <a href={`/instructor/${row.id}`} target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-glass border border-glass-border text-xs font-semibold text-on-surface hover:border-electric-cyan hover:text-electric-cyan transition-all">
+                <span class="material-symbols-outlined text-sm">open_in_new</span> 공개 프로필 보기
+              </a>
+            )}
+            <button type="button" id="copy-edit-link-btn"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-glass border border-glass-border text-xs font-semibold text-electric-cyan hover:border-electric-cyan transition-all">
+              <span class="material-symbols-outlined text-sm">link</span> 내 수정 링크 복사
+            </button>
+          </div>
+        </div>
+
+        {row.status === 'rejected' && row.reject_reason && (
+          <div class="mb-6 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-200">
+            <strong>반려 사유:</strong> {row.reject_reason}
+          </div>
+        )}
+
+        <form id="instructor-edit-form"
+              class="bg-surface-container-low/85 border border-glass-border rounded-xl backdrop-blur-md shadow-2xl p-6 sm:p-8 space-y-6 relative overflow-hidden"
+              data-id={row.id} data-token={token}>
+          <div class="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-electric-cyan to-transparent"></div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="form-label">이름 (실명) *</label><input type="text" name="name" value={row.name} class="form-input" required /></div>
+            <div><label class="form-label">활동 지역 *</label><select name="region" class="form-input" required>{REGIONS.map(r => <option value={r} selected={row.region === r}>{r}</option>)}</select></div>
+            <div><label class="form-label">이메일 (변경 불가)</label><input type="email" value={row.email} class="form-input opacity-60 cursor-not-allowed" disabled /></div>
+            <div><label class="form-label">전화번호 (본인 확인용)</label><input type="tel" name="phone" value={row.phone || ''} class="form-input" placeholder="010-0000-0000" /></div>
+          </div>
+          <div><label class="form-label">자기소개 한 줄 * (최대 100자)</label><input type="text" name="bio_short" maxlength={100} value={row.bio_short} class="form-input" required /></div>
           <div>
-            <label class="label">활동 지역</label>
-            <select name="region" class="input-field" required>
-              {REGIONS.map(r => <option value={r} selected={row.region === r}>{r}</option>)}
-            </select>
-          </div>
-          <div>
-            <label class="label">이메일 (변경 불가)</label>
-            <input type="email" value={row.email} class="input-field" disabled />
-          </div>
-          <div>
-            <label class="label">전화번호</label>
-            <input type="tel" name="phone" value={row.phone || ''} class="input-field" />
-          </div>
-        </div>
-
-        <div>
-          <label class="label">자기소개 한 줄</label>
-          <input type="text" name="bio_short" maxlength={100} value={row.bio_short} class="input-field" required />
-        </div>
-
-        <div>
-          <label class="label">전문 분야</label>
-          <div class="flex flex-wrap gap-2 mt-2" id="edit-specialty-chips">
-            {SPECIALTY_TAGS.map(t => (
-              <span class={`chip ${tags.includes(t) ? 'chip-selected' : ''}`} data-chip="specialty" data-value={t}>{t}</span>
-            ))}
-          </div>
-          <input type="hidden" name="specialty_tags" value={JSON.stringify(tags)} />
-        </div>
-
-        <div>
-          <label class="label">강의 대상</label>
-          <div class="flex flex-wrap gap-2 mt-2" id="edit-audience-chips">
-            {TARGET_AUDIENCES.map(t => (
-              <span class={`chip ${audiences.includes(t) ? 'chip-selected' : ''}`} data-chip="audience" data-value={t}>{t}</span>
-            ))}
-          </div>
-          <input type="hidden" name="target_audience" value={JSON.stringify(audiences)} />
-        </div>
-
-        <div>
-          <label class="label">강의 형태</label>
-          <div class="flex gap-3 mt-2">
-            {LECTURE_FORMATS.map(f => (
-              <label class="flex items-center gap-2 cursor-pointer px-4 py-2.5 border border-slate-300 rounded-lg">
-                <input type="radio" name="lecture_format" value={f} checked={row.lecture_format === f} />
-                <span class="text-sm">{f}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label class="label">경력 요약</label>
-          <textarea name="career_summary" maxlength={500} class="input-field" required>{row.career_summary}</textarea>
-        </div>
-
-        <div class="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label class="label">포트폴리오 URL</label>
-            <input type="url" name="portfolio_url" value={row.portfolio_url || ''} class="input-field" />
+            <label class="form-label">전문 분야 * (복수 선택)</label>
+            <div class="flex flex-wrap gap-2 mt-2" id="edit-specialty-chips">
+              {SPECIALTY_TAGS.map(t => <span class={`chip ${tags.includes(t) ? 'chip-selected' : ''}`} data-chip="specialty" data-value={t}>{t}</span>)}
+            </div>
+            <input type="hidden" name="specialty_tags" value={JSON.stringify(tags)} />
           </div>
           <div>
-            <label class="label">SNS / 유튜브</label>
-            <input type="url" name="sns_url" value={row.sns_url || ''} class="input-field" />
+            <label class="form-label">강의 가능 대상 * (복수 선택)</label>
+            <div class="flex flex-wrap gap-2 mt-2" id="edit-audience-chips">
+              {TARGET_AUDIENCES.map(t => <span class={`chip ${audiences.includes(t) ? 'chip-selected' : ''}`} data-chip="audience" data-value={t}>{t}</span>)}
+            </div>
+            <input type="hidden" name="target_audience" value={JSON.stringify(audiences)} />
           </div>
-        </div>
-
-        <div>
-          <h3 class="font-bold mb-2 flex items-center gap-2">
-            <i class="fas fa-code text-brand-accent"></i> 바이브 코딩 포트폴리오
-          </h3>
-          <div id="edit-vibe-projects" class="space-y-3"
-               data-initial={JSON.stringify(projects)}></div>
-          <button type="button" id="edit-add-vibe-btn" class="mt-3 btn btn-secondary">
-            <i class="fas fa-plus"></i> 프로젝트 추가
-          </button>
-        </div>
-
-        <div class="pt-4 border-t border-slate-200">
-          <button type="submit" class="btn btn-primary w-full text-base py-3.5">
-            <i class="fas fa-save"></i> 저장
-          </button>
-          <p class="text-xs text-brand-sub mt-2 text-center">
-            수정 후 관리자 재심사가 진행될 수 있습니다.
-          </p>
-        </div>
-      </form>
-    </div>,
+          <div>
+            <label class="form-label">강의 형태 *</label>
+            <div class="grid grid-cols-3 gap-3 mt-2">
+              {LECTURE_FORMATS.map(f => (
+                <label class="radio-card flex items-center justify-center gap-2 cursor-pointer px-4 py-2.5 rounded-lg text-sm text-on-surface">
+                  <input type="radio" name="lecture_format" value={f} checked={row.lecture_format === f} />
+                  <span>{f}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div><label class="form-label">경력 요약 * (최대 500자)</label><textarea name="career_summary" maxlength={500} rows={6} class="form-input" required>{row.career_summary}</textarea></div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="form-label">포트폴리오 URL</label><input type="url" name="portfolio_url" value={row.portfolio_url || ''} class="form-input" placeholder="https://..." /></div>
+            <div><label class="form-label">SNS / 유튜브 URL</label><input type="url" name="sns_url" value={row.sns_url || ''} class="form-input" placeholder="https://youtube.com/@..." /></div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4 items-end">
+            <div><label class="form-label">강의료 범위 (선택)</label><input type="text" name="fee_range" value={row.fee_range || ''} class="form-input" placeholder="예: 시간당 20~30만원" /></div>
+            <label class="flex items-center gap-2.5 px-4 py-3 rounded-lg border border-glass-border bg-surface-container-lowest/60 cursor-pointer text-sm text-on-surface">
+              <input type="checkbox" name="fee_public" value="1" checked={row.fee_public === 1} class="w-4 h-4 accent-[#00D9FF]" />
+              <span>프로필에 강의료를 공개합니다</span>
+            </label>
+          </div>
+          <div class="pt-4 border-t border-glass-border">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-on-surface flex items-center gap-2"><span class="material-symbols-outlined text-electric-cyan">code</span>바이브 코딩 포트폴리오</h3>
+              <button type="button" id="edit-add-vibe-btn" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-glass border border-glass-border text-xs font-semibold text-electric-cyan hover:border-electric-cyan transition-all"><span class="material-symbols-outlined text-sm">add</span> 프로젝트 추가</button>
+            </div>
+            <p class="text-xs text-on-surface-variant mb-3">1개 이상 등록하시면 프로필에 '바이브 코딩 가능' 검증 배지가 표시됩니다.</p>
+            <div id="edit-vibe-projects" class="space-y-3" data-initial={JSON.stringify(projects)}></div>
+          </div>
+          <div class="pt-5 border-t border-glass-border">
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-electric-cyan text-deep-space px-6 py-3.5 rounded-full font-bold text-base hover:brightness-110 transition-all box-glow">
+              <span class="material-symbols-outlined text-lg">check_circle</span>변경 사항 저장하기
+            </button>
+            <p class="text-xs text-on-surface-variant mt-2.5 text-center">저장 즉시 변경 내용이 프로필에 반영되며, 수정 링크 유효기간이 90일 자동 연장됩니다.</p>
+          </div>
+        </form>
+      </div>
+    </>,
     { title: '프로필 수정', currentPath: '/instructor', variant: 'stitch' }
   );
 });
@@ -896,41 +1010,38 @@ app.get('/edit/:token', async (c) => {
 app.post('/api/edit/:token', async (c) => {
   try {
     const token = c.req.param('token');
-    const row = await c.env.DB.prepare(
-      'SELECT id, edit_token_expires_at FROM instructors WHERE edit_token = ?'
-    ).bind(token).first<any>();
-    if (!row) return c.json({ ok: false, error: '유효하지 않은 토큰' }, 404);
+    const row = await c.env.DB.prepare('SELECT id, edit_token_expires_at FROM instructors WHERE edit_token = ?').bind(token).first<any>();
+    if (!row) return c.json({ ok: false, error: '유효하지 않은 토큰입니다. 내 프로필 조회에서 다시 본인 확인을 진행해주세요.' }, 404);
     if (row.edit_token_expires_at && new Date(row.edit_token_expires_at).getTime() < Date.now()) {
-      return c.json({ ok: false, error: '만료된 토큰' }, 403);
+      return c.json({ ok: false, error: '만료된 링크입니다. 내 프로필 조회에서 본인 확인 후 다시 열어주세요.' }, 403);
     }
-
     const body = await c.req.json();
-    const {
-      name, region, phone, bio_short,
-      specialty_tags, target_audience, lecture_format,
-      career_summary, portfolio_url, sns_url, vibe_coding_projects,
-    } = body;
-
-    const vibe = Array.isArray(vibe_coding_projects)
-      ? vibe_coding_projects.filter((p: any) => p && p.name) : [];
+    const { name, region, phone, bio_short, specialty_tags, target_audience, lecture_format, career_summary, portfolio_url, sns_url, fee_range, fee_public, vibe_coding_projects } = body;
+    if (!String(name || '').trim() || !String(region || '').trim() || !String(bio_short || '').trim() || !String(career_summary || '').trim()) {
+      return c.json({ ok: false, error: '필수 항목(이름, 지역, 한 줄 소개, 경력 요약)을 모두 입력해주세요.' }, 400);
+    }
+    const vibe = Array.isArray(vibe_coding_projects) ? vibe_coding_projects.filter((p: any) => p && String(p.name || '').trim()) : [];
     const isVibe = vibe.length > 0 ? 1 : 0;
-
+    const feePub = fee_public ? 1 : 0;
+    const nextExpiry = isoExpiresIn(90);
     await c.env.DB.prepare(`
       UPDATE instructors SET
         name = ?, region = ?, phone = ?, bio_short = ?,
         specialty_tags = ?, target_audience = ?, lecture_format = ?,
         career_summary = ?, portfolio_url = ?, sns_url = ?,
+        fee_range = ?, fee_public = ?,
         vibe_coding_projects = ?, is_vibe_coder = ?,
-        updated_at = CURRENT_TIMESTAMP
+        edit_token_expires_at = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).bind(
-      name, region, phone || null, bio_short,
+      String(name).trim(), region, phone ? String(phone).trim() : null, String(bio_short).trim(),
       JSON.stringify(specialty_tags || []), JSON.stringify(target_audience || []),
-      lecture_format, career_summary, portfolio_url || null, sns_url || null,
-      JSON.stringify(vibe), isVibe, row.id
+      lecture_format || '혼합', String(career_summary).trim(),
+      portfolio_url ? String(portfolio_url).trim() : null, sns_url ? String(sns_url).trim() : null,
+      fee_range ? String(fee_range).trim() : null, feePub,
+      JSON.stringify(vibe), isVibe, nextExpiry, row.id
     ).run();
-
-    return c.json({ ok: true });
+    return c.json({ ok: true, expires_at: nextExpiry });
   } catch (e: any) {
     return c.json({ ok: false, error: e.message }, 500);
   }
