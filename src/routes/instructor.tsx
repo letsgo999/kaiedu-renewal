@@ -639,7 +639,7 @@ app.post('/api/my-lookup', async (c) => {
       return c.json({ ok: false, error: failMsg }, 401);
     }
     const token = row.edit_token || generateToken();
-    const expiresAt = isoExpiresIn(90);
+    const expiresAt = isoExpiresIn(60 * 24 * 90);
     await c.env.DB.prepare(
       `UPDATE instructors SET edit_token = ?, edit_token_expires_at = ? WHERE id = ?`
     ).bind(token, expiresAt, row.id).run();
@@ -1023,7 +1023,7 @@ app.post('/api/edit/:token', async (c) => {
     const vibe = Array.isArray(vibe_coding_projects) ? vibe_coding_projects.filter((p: any) => p && String(p.name || '').trim()) : [];
     const isVibe = vibe.length > 0 ? 1 : 0;
     const feePub = fee_public ? 1 : 0;
-    const nextExpiry = isoExpiresIn(90);
+    const nextExpiry = isoExpiresIn(60 * 24 * 90);
     await c.env.DB.prepare(`
       UPDATE instructors SET
         name = ?, region = ?, phone = ?, bio_short = ?,
