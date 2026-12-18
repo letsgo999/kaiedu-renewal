@@ -196,7 +196,7 @@ export const renderer = jsxRenderer(({ children, title, description, currentPath
           <main class="pt-20">{children}</main>
           <StitchFooter />
           <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
-          <script src="/static/app.js?v=20261219"></script>
+          <script src="/static/app.js?v=20261219b"></script>
         </body>
       ) : (
         <body class="font-sans bg-brand-bg text-brand-ink antialiased">
@@ -204,7 +204,7 @@ export const renderer = jsxRenderer(({ children, title, description, currentPath
           <main>{children}</main>
           <Footer />
           <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
-          <script src="/static/app.js?v=20261219"></script>
+          <script src="/static/app.js?v=20261219b"></script>
         </body>
       )}
     </html>

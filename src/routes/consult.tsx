@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { Bindings } from '../lib/types';
 import {
   INDUSTRIES, JOB_ROLES, AI_EXPERIENCE_LEVELS, EDU_GOALS,
-  LECTURE_FORMATS, REGIONS,
+  LECTURE_FORMATS, REGIONS, SPECIALTY_TAGS,
 } from '../lib/types';
 import { uuid, getClientIp, safeJsonArray } from '../lib/utils';
 import { generateCurriculum } from '../lib/claude';
@@ -137,10 +137,15 @@ app.get('/', (c) => {
           line-height: 1.5;
           font-size: 13.5px;
         }
-        #consult-chat.is-result #chat-messages {
-          height: auto;
-          min-height: 360px;
-          max-height: 62vh;
+        #consult-chat { overflow: clip; }
+        #consult-chat #chat-messages {
+          min-height: 220px;
+        }
+        #consult-chat #chat-input-area {
+          position: sticky;
+          top: 80px;
+          z-index: 20;
+          backdrop-filter: blur(12px);
         }
       ` }} />
 
@@ -158,16 +163,16 @@ app.get('/', (c) => {
           </span>
         </div>
         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface leading-tight mb-1">
-          7단계 진단으로 <span class="text-electric-cyan text-glow">맞춤 커리큘럼</span>을 즉시 설계합니다
+          7단계 진단으로 <span class="text-electric-cyan text-glow">커리큘럼과 강사</span>를 맞춤 설계해 드립니다
         </h1>
         <p class="text-xs sm:text-sm text-on-surface-variant max-w-2xl mx-auto">
-          1~7단계 질문에 차례로 답하면 Claude AI가 주차별 학습 로드맵·추천 도구·맞춤 강사 3명을 자동 매칭해드립니다.
+          질문 7개에 답하면 Claude AI가 AI 경험·교육 목표·형태·예산·일정에 맞춰 수업 시수와 회차별 커리큘럼을 먼저 설계하고, 이어서 그 커리큘럼에 맞는 강사를 추천해 드립니다.
         </p>
       </section>
 
       {/* 챗봇 */}
       <div class="px-margin-mobile md:px-margin-desktop max-w-4xl mx-auto pb-8 relative z-10">
-        <div id="consult-chat" class="bg-surface-container-low/85 border border-glass-border rounded-xl backdrop-blur-md shadow-2xl overflow-hidden relative">
+        <div id="consult-chat" class="bg-surface-container-low/85 border border-glass-border rounded-xl backdrop-blur-md shadow-2xl overflow-clip relative">
           <div class="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-electric-cyan to-transparent"></div>
 
           {/* 윈도우 헤더 */}
@@ -208,12 +213,12 @@ app.get('/', (c) => {
           <div id="chat-input-area" class="consult-input-area px-4 sm:px-5 py-2.5 border-b border-electric-cyan/25 bg-surface-container-lowest/80"></div>
 
           {/* 컴팩트 메시지 영역 */}
-          <div id="chat-messages" class="consult-msgs px-4 sm:px-5 py-3 h-[260px] sm:h-[275px] overflow-y-auto flex flex-col gap-2"></div>
+          <div id="chat-messages" class="consult-msgs px-4 sm:px-5 py-3 flex flex-col gap-2"></div>
         </div>
 
         {/* 신뢰 라인 */}
         <div class="mt-2.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-on-surface-variant/80 text-xs">
-          <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-electric-cyan text-sm">shield</span> 입력 정보는 커리큘럼 생성과 강사 매칭에만 사용</span>
+          <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-electric-cyan text-sm">shield</span> 입력 정보는 커리큘럼 설계와 강사 추천에만 사용</span>
           <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-electric-cyan text-sm">bolt</span> 평균 응답 15초 이내</span>
         </div>
       </div>
@@ -294,26 +299,10 @@ app.post('/api/generate', async (c) => {
       `INSERT OR REPLACE INTO site_settings (key, value) VALUES ('claude_daily_call_count', ?)`
     ).bind(String(claudeCount + 1)).run();
 
-    // 강사 매칭
-    const allApproved = await c.env.DB.prepare(
-      `SELECT * FROM instructors WHERE status = 'approved'`
-    ).all<any>();
+    // 상담 로그 저장 (강사 추천은 사용자가 [추천 강사 보기]를 누를 때 별도 API로 계산)
+    const id = uuid();
     const tags = result.tags || [];
     const keywords = result.keywords || [];
-    const matched = matchInstructors(
-      {
-        tags,
-        keywords,
-        industry: body.industry,
-        job_role: body.job_role,
-        goal: body.goal,
-        format_pref: body.format_pref,
-      },
-      allApproved.results || []
-    );
-
-    // 상담 로그 저장 (매칭 키워드·근거 포함 — 0003 마이그레이션 전이면 기존 컬럼만 저장)
-    const id = uuid();
     const baseValues = [
       id,
       body.industry || null, body.job_role || null, body.ai_experience || null,
@@ -321,22 +310,20 @@ app.post('/api/generate', async (c) => {
       body.format_pref || null, body.budget || null, body.region || null,
       body.contact_email || null,
       result.curriculum || null,
-      JSON.stringify(matched.map(m => m.id)),
+      '[]',
       ip,
     ];
-    const matchDetail = JSON.stringify(matched.map(m => ({
-      id: m.id, name: m.name, score: m.match_score, reasons: m.match_reasons,
-    })));
     try {
       await c.env.DB.prepare(`
         INSERT INTO consultations (
           id, industry, job_role, ai_experience, pain_point, goal,
           format_pref, budget, region, contact_email,
           generated_curriculum, matched_instructor_ids, client_ip,
-          match_tags, match_keywords, match_detail
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).bind(...baseValues, JSON.stringify(tags), JSON.stringify(keywords), matchDetail).run();
+          match_tags, match_keywords
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(...baseValues, JSON.stringify(tags), JSON.stringify(keywords)).run();
     } catch {
+      // 0003 마이그레이션 적용 전: 기존 컬럼만 저장
       await c.env.DB.prepare(`
         INSERT INTO consultations (
           id, industry, job_role, ai_experience, pain_point, goal,
@@ -346,26 +333,105 @@ app.post('/api/generate', async (c) => {
       `).bind(...baseValues).run();
     }
 
-    // 추천 강사를 안전한 형태로 변환
-    const instructorCards = matched.map(m => ({
-      id: m.id,
-      name: m.name,
-      region: m.region,
-      bio_short: m.bio_short,
-      specialty_tags: safeJsonArray<string>(m.specialty_tags),
-      lecture_format: m.lecture_format,
-      is_vibe_coder: m.is_vibe_coder === 1,
-      match_score: m.match_score,
-      match_reasons: m.match_reasons,
-    }));
-
+    const access = await getInstructorRecommendAccess(c.env);
     return c.json({
       ok: true,
       consultation_id: id,
       curriculum: result.curriculum,
       tags,
       keywords,
-      instructors: instructorCards,
+      instructor_access: access, // 'free' | 'members'
+    });
+  } catch (e: any) {
+    return c.json({ ok: false, error: e.message || '서버 오류' }, 500);
+  }
+});
+
+// 강사 추천 제공 방식: site_settings.instructor_recommend_mode
+//   'free'    → 누구나 (베타 기본값)
+//   'members' → 유료 회원 전용 (회원 인증 연동 전까지는 잠금 안내만 표시)
+async function getInstructorRecommendAccess(env: Bindings): Promise<'free' | 'members'> {
+  try {
+    const row = await env.DB.prepare(
+      `SELECT value FROM site_settings WHERE key = 'instructor_recommend_mode'`
+    ).first<{ value: string }>();
+    return row?.value === 'members' ? 'members' : 'free';
+  } catch {
+    return 'free';
+  }
+}
+
+// 상담 결과 → 추천 강사 (커리큘럼 설계 뒤 [추천 강사 보기]를 누르면 호출)
+app.post('/api/instructors', async (c) => {
+  try {
+    const body = await c.req.json().catch(() => ({} as any));
+    const consultationId = String(body.consultation_id || '');
+    if (!consultationId) return c.json({ ok: false, error: '상담 정보가 없습니다.' }, 400);
+
+    const access = await getInstructorRecommendAccess(c.env);
+    if (access === 'members') {
+      // TODO: 유료 회원 인증 연동 시 여기서 회원 여부 확인 후 통과
+      return c.json({
+        ok: false,
+        locked: true,
+        error: '추천 강사 보기는 유료 회원 전용 서비스입니다.',
+      }, 403);
+    }
+
+    const row = await c.env.DB.prepare(
+      `SELECT * FROM consultations WHERE id = ?`
+    ).bind(consultationId).first<any>();
+    if (!row) return c.json({ ok: false, error: '상담 기록을 찾을 수 없습니다. 다시 상담해 주세요.' }, 404);
+
+    // 저장된 매칭 키워드 우선, 없으면(마이그레이션 전) 요청값을 검증해 사용
+    const masterTags = SPECIALTY_TAGS as readonly string[];
+    const tags = (row.match_tags ? safeJsonArray<string>(row.match_tags) : (Array.isArray(body.tags) ? body.tags : []))
+      .map(String).filter(t => masterTags.includes(t)).slice(0, 4);
+    const keywords = (row.match_keywords ? safeJsonArray<string>(row.match_keywords) : (Array.isArray(body.keywords) ? body.keywords : []))
+      .map((k: any) => String(k).trim().slice(0, 20)).filter(Boolean).slice(0, 5);
+
+    const allApproved = await c.env.DB.prepare(
+      `SELECT * FROM instructors WHERE status = 'approved'`
+    ).all<any>();
+    const matched = matchInstructors(
+      {
+        tags,
+        keywords,
+        industry: row.industry || undefined,
+        job_role: row.job_role || undefined,
+        goal: row.goal || undefined,
+        format_pref: row.format_pref || undefined,
+      },
+      allApproved.results || []
+    );
+
+    const ids = JSON.stringify(matched.map(m => m.id));
+    const detail = JSON.stringify(matched.map(m => ({
+      id: m.id, name: m.name, score: m.match_score, reasons: m.match_reasons,
+    })));
+    try {
+      await c.env.DB.prepare(
+        `UPDATE consultations SET matched_instructor_ids = ?, match_detail = ? WHERE id = ?`
+      ).bind(ids, detail, consultationId).run();
+    } catch {
+      await c.env.DB.prepare(
+        `UPDATE consultations SET matched_instructor_ids = ? WHERE id = ?`
+      ).bind(ids, consultationId).run();
+    }
+
+    return c.json({
+      ok: true,
+      instructors: matched.map(m => ({
+        id: m.id,
+        name: m.name,
+        region: m.region,
+        bio_short: m.bio_short,
+        specialty_tags: safeJsonArray<string>(m.specialty_tags),
+        lecture_format: m.lecture_format,
+        is_vibe_coder: m.is_vibe_coder === 1,
+        match_score: m.match_score,
+        match_reasons: m.match_reasons,
+      })),
     });
   } catch (e: any) {
     return c.json({ ok: false, error: e.message || '서버 오류' }, 500);

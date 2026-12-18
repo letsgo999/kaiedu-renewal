@@ -482,7 +482,19 @@
       div.className = 'chat-msg chat-msg-' + who + ' animate-fade-in';
       div.textContent = text;
       msgs.appendChild(div);
-      msgs.scrollTop = msgs.scrollHeight;
+      revealBottom(div);
+    }
+
+    // 안쪽 스크롤 없이 페이지 스크롤로 새 메시지를 보이게 함
+    function revealBottom(el) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom > window.innerHeight - 16) {
+        window.scrollBy({ top: r.bottom - window.innerHeight + 24, behavior: 'smooth' });
+      }
+    }
+    function revealTop(el, offset) {
+      const y = el.getBoundingClientRect().top + window.scrollY - (offset || 150);
+      window.scrollTo({ top: y, behavior: 'smooth' });
     }
 
     function updateProgress() {
@@ -599,12 +611,13 @@
     }
 
     async function generateResult() {
-      inputArea.innerHTML = '<div class="consult-ribbon-wrap"><span class="ribbon-badge"><i class="fas fa-spinner fa-spin"></i> AI 분석 중</span><span class="text-xs text-on-surface-variant">7단계 답변을 바탕으로 맞춤 커리큘럼과 강사를 설계하고 있습니다…</span></div>';
+      inputArea.innerHTML = '<div class="consult-ribbon-wrap"><span class="ribbon-badge"><i class="fas fa-spinner fa-spin"></i> AI 분석 중</span><span class="text-xs text-on-surface-variant">7단계 답변을 바탕으로 수업 시수와 회차별 커리큘럼을 설계하고 있습니다…</span></div>';
       addMsg('답변 감사합니다! AI가 맞춤 커리큘럼을 설계하는 중입니다... (최대 30초)', 'bot');
       const loadingDiv = document.createElement('div');
       loadingDiv.className = 'chat-msg chat-msg-bot animate-fade-in';
       loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Claude가 분석 중...';
       msgs.appendChild(loadingDiv);
+      revealBottom(loadingDiv);
 
       try {
         const r = await axios.post('/consult/api/generate', answers);
@@ -638,51 +651,100 @@
       const resultDiv = document.createElement('div');
       resultDiv.className = 'chat-msg chat-msg-bot animate-fade-in';
       resultDiv.style.maxWidth = '100%';
+      const tags = data.tags || [];
+      const kws = (data.keywords || []).filter(k => !tags.includes(k));
       resultDiv.innerHTML = `
         <div class="prose-curriculum">${markdownToHtml(data.curriculum || '')}</div>
-        ${(data.tags && data.tags.length) || (data.keywords && data.keywords.length) ? `
+        ${tags.length || kws.length ? `
           <div class="mt-4">
             <h3 class="font-bold text-sm mb-2">🔑 핵심 키워드</h3>
             <div class="flex flex-wrap gap-1.5">
-              ${(data.tags || []).map(t => `<span class="badge text-[11px]" style="background:#e0f2fe;color:#075985">${escapeHtml(t)}</span>`).join('')}
-              ${(data.keywords || []).filter(k => !(data.tags || []).includes(k)).map(k => `<span class="badge text-[11px]" style="background:#f1f5f9;color:#334155">#${escapeHtml(k)}</span>`).join('')}
+              ${tags.map(t => `<span class="badge text-[11px]" style="background:#e0f2fe;color:#075985">${escapeHtml(t)}</span>`).join('')}
+              ${kws.map(k => `<span class="badge text-[11px]" style="background:#f1f5f9;color:#334155">#${escapeHtml(k)}</span>`).join('')}
             </div>
-            <div class="text-[10px] text-brand-sub mt-1">파란색은 강사 매칭에 쓰인 전문 분야입니다.</div>
           </div>
         ` : ''}
-        ${data.instructors && data.instructors.length > 0 ? `
-          <div class="mt-6 pt-6 border-t border-slate-200">
-            <h3 class="font-bold text-base mb-3"><i class="fas fa-users text-brand-secondary"></i> 추천 강사 (${data.instructors.length}명)</h3>
-            <div class="grid sm:grid-cols-${Math.min(data.instructors.length, 3)} gap-3">
-              ${data.instructors.map(i => `
-                <a href="/instructor/${i.id}" class="block p-3 border border-slate-200 rounded-lg hover:border-brand-secondary transition">
-                  <div class="flex items-start justify-between mb-1">
-                    <strong class="text-sm">${escapeHtml(i.name)}</strong>
-                    ${i.is_vibe_coder ? '<span class="badge badge-vibe text-[10px]">바이브</span>' : ''}
-                  </div>
-                  <div class="text-[11px] text-brand-sub mb-1">${escapeHtml(i.region)}${i.lecture_format ? ' · ' + escapeHtml(i.lecture_format) : ''}</div>
-                  <div class="text-xs text-brand-ink line-clamp-2">${escapeHtml(i.bio_short)}</div>
-                  ${i.match_reasons && i.match_reasons.length ? `
-                    <ul class="text-[11px] text-brand-ink mt-2 space-y-0.5">
-                      ${i.match_reasons.map(r => `<li>✓ ${escapeHtml(r)}</li>`).join('')}
-                    </ul>` : ''}
-                  <div class="text-[10px] text-brand-secondary mt-2">매칭 점수: ${i.match_score}</div>
-                </a>
-              `).join('')}
+        <div id="instructor-cta" class="mt-6 pt-5 border-t border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-base"><i class="fas fa-users text-brand-secondary"></i> 이 커리큘럼을 가르칠 강사 추천</div>
+              <div class="text-xs text-brand-sub mt-0.5">업종·직무 현장 경력과 강의 이력을 우선으로 강사 3명을 골라 드립니다.</div>
+            </div>
+            <div class="flex items-center gap-2">
+              ${data.instructor_access === 'members'
+                ? '<span class="badge text-[10px]" style="background:#fef3c7;color:#92400e">유료 회원 전용</span>'
+                : '<span class="badge text-[10px]" style="background:#dcfce7;color:#166534">베타 무료</span>'}
+              <button type="button" id="btn-recommend" class="btn btn-primary"><i class="fas fa-user-check"></i> 추천 강사 보기</button>
             </div>
           </div>
-        ` : '<div class="mt-6 pt-6 border-t border-slate-200 text-sm text-brand-sub">현재 매칭되는 강사가 없습니다. 곧 더 많은 강사가 등록될 예정입니다.</div>'}
+          <div id="instructor-result" class="mt-4"></div>
+        </div>
       `;
       msgs.appendChild(resultDiv);
-      msgs.scrollTop = msgs.scrollHeight;
+      revealTop(resultDiv);
+
+      const btnRec = resultDiv.querySelector('#btn-recommend');
+      btnRec.addEventListener('click', () => loadInstructors(data, btnRec));
 
       inputArea.innerHTML = `
         <div class="consult-ribbon-wrap">
-          <span class="ribbon-badge">설계 완료</span>
-          <a href="/instructor/list" class="btn btn-primary"><i class="fas fa-users"></i> 모든 강사 보기</a>
+          <span class="ribbon-badge">커리큘럼 설계 완료</span>
+          <button type="button" class="btn btn-primary" id="ribbon-recommend"><i class="fas fa-user-check"></i> 추천 강사 보기</button>
           <button type="button" class="btn btn-secondary" onclick="location.reload()"><i class="fas fa-rotate"></i> 다시 상담</button>
         </div>
       `;
+      inputArea.querySelector('#ribbon-recommend').addEventListener('click', () => {
+        const cta = document.getElementById('instructor-cta');
+        if (cta) revealTop(cta);
+        if (!btnRec.disabled) loadInstructors(data, btnRec);
+      });
+    }
+
+    async function loadInstructors(data, btn) {
+      const box = document.getElementById('instructor-result');
+      if (!box || btn.disabled) return;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 강사 찾는 중';
+      try {
+        const r = await axios.post('/consult/api/instructors', {
+          consultation_id: data.consultation_id,
+          tags: data.tags || [],
+          keywords: data.keywords || [],
+        });
+        const list = (r.data && r.data.instructors) || [];
+        btn.innerHTML = '<i class="fas fa-check"></i> 추천 완료';
+        box.innerHTML = list.length ? `
+          <div class="grid sm:grid-cols-${Math.min(list.length, 3)} gap-3">
+            ${list.map((i, n) => `
+              <a href="/instructor/${encodeURIComponent(i.id)}" class="block p-3 border border-slate-200 rounded-lg hover:border-brand-secondary transition">
+                <div class="flex items-start justify-between mb-1">
+                  <strong class="text-sm">${n + 1}. ${escapeHtml(i.name)}</strong>
+                  ${i.is_vibe_coder ? '<span class="badge badge-vibe text-[10px]">바이브</span>' : ''}
+                </div>
+                <div class="text-[11px] text-brand-sub mb-1">${escapeHtml(i.region)}${i.lecture_format ? ' · ' + escapeHtml(i.lecture_format) : ''}</div>
+                <div class="text-xs text-brand-ink line-clamp-2">${escapeHtml(i.bio_short)}</div>
+                ${i.match_reasons && i.match_reasons.length ? `
+                  <ul class="text-[11px] text-brand-ink mt-2 space-y-0.5">
+                    ${i.match_reasons.map(x => `<li>✓ ${escapeHtml(x)}</li>`).join('')}
+                  </ul>` : ''}
+                <div class="text-[10px] text-brand-secondary mt-2">매칭 점수: ${i.match_score}</div>
+              </a>
+            `).join('')}
+          </div>
+          <div class="mt-3 text-right"><a href="/instructor/list" class="text-xs text-brand-secondary hover:underline">전체 강사 둘러보기 →</a></div>
+        ` : '<div class="text-sm text-brand-sub">현재 조건에 맞는 강사가 없습니다. 곧 더 많은 강사가 등록될 예정입니다.</div>';
+        revealBottom(box);
+      } catch (err) {
+        const d = err.response && err.response.data;
+        if (d && d.locked) {
+          btn.innerHTML = '<i class="fas fa-lock"></i> 회원 전용';
+          box.innerHTML = `<div class="text-sm text-brand-sub">${escapeHtml(d.error || '유료 회원 전용 서비스입니다.')}</div>`;
+        } else {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-user-check"></i> 다시 시도';
+          box.innerHTML = `<div class="text-sm text-brand-sub">⚠ ${escapeHtml((d && d.error) || '네트워크 오류')}</div>`;
+        }
+      }
     }
 
     function escapeHtml(s) {

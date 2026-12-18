@@ -1,14 +1,18 @@
 // 강사 매칭 점수 계산 (순수 함수 — DB·API 의존 없음)
 //
-// 점수 구성 (최대 100점 근처)
-//  - 전문 분야 태그 일치 : 태그 1개당 +15 (최대 45)      ← Claude가 13개 마스터 태그 중에서 고른 TAGS
-//  - 업종(분야) 경험     : 강사 소개·경력에 업종 관련어가 있으면 +20
-//  - 직무 경험           : 강사 소개·경력에 직무 관련어가 있으면 +15 (태그는 1)에서 이미 반영)
-//  - 고민 키워드         : 강사 소개·경력에 등장하는 KEYWORDS 1개당 +5 (최대 15)
-//  - 바이브 코딩 배지    : 교육 목표가 '직접 개발'이면 +10, 그 외 +3 (가산점만)
-//  - 교육 형태           : 온라인 희망 → 오프라인 전용 강사 제외 / 오프라인 희망 → 온라인 전용 강사 제외
-//                          (형태가 정확히 같으면 +3)
-//  동점이면: 일치 태그 수 → 업종·직무 일치 수 → 최근 정보 수정순
+// 원칙: 강사의 "업종·직무 도메인 전문성"(그 분야에서 몇 년 일했는지, 그 분야 강의 이력이 얼마나 풍부한지)을
+//       가장 크게 본다. AI 기술 태그는 보조 점수. 전공·자격증 여부는 점수에 넣지 않는다.
+//
+//  [업종 도메인]  (최대 80)  강사 소개·경력 글에 업종 관련어가 있을 때
+//     기본 25 + 근무/경력 연수 1년당 2점(최대 15년=30) + 관련 강의 이력 10 + 강의 규모(회·명·시수) 5
+//     + 관련 언급이 많을수록 2점씩(최대 10)
+//  [직무 도메인]  (최대 44)  같은 방식: 기본 12 + 연수 1년당 1점(최대 15) + 강의 이력 6 + 규모 3 + 언급량(최대 8)
+//  [AI 기술 태그] (최대 18)  커리큘럼에 필요한 전문 분야 태그 1개당 6점
+//  [고민 키워드]  (최대 12)  경력 글에 등장하는 키워드 1개당 4점
+//  [기타]  교육 형태 정확 일치 +2, 바이브 배지 +2 (교육 목표가 '직접 개발'이면 +8)
+//  [제외]  온라인 희망 → 오프라인 전용 강사 제외 / 오프라인 희망 → 온라인 전용 강사 제외
+//          업종·직무·태그·키워드가 하나도 맞지 않으면 추천하지 않음
+//  동점이면: 업종 점수 → 직무 점수 → 태그 일치 수 → 최근 정보 수정순
 
 export type MatchInput = {
   tags: string[];            // 마스터 태그 중 선택된 것
@@ -64,70 +68,104 @@ function formatAllowed(pref: string | undefined, lectureFormat: string | undefin
   return true; // '혼합' 희망은 모두 허용
 }
 
+export type DomainEvidence = { terms: string[]; years: number; lecture: boolean; volume: boolean; mentions: number };
+
+const YEARS_RE = /(?<!\d)(\d{1,2})\s*년/g;
+const LECTURE_RE = /강의|강연|출강|강사|교육|연수|수료|워크숍/;
+const VOLUME_RE = /\d[\d,]*\s*(회|명|시수|시간|기)|\d+\s*만\s*명/;
+
+// 업종/직무 관련어가 나온 자리 주변에서 근무·경력 연수와 강의 이력을 읽어낸다
+export function domainEvidence(text: string, terms: string[]): DomainEvidence {
+  const src = String(text || '');
+  const ev: DomainEvidence = { terms: [], years: 0, lecture: false, volume: false, mentions: 0 };
+  for (const term of terms) {
+    if (!term) continue;
+    let pos = src.indexOf(term);
+    while (pos >= 0) {
+      ev.mentions++;
+      if (!ev.terms.includes(term)) ev.terms.push(term);
+      const near = src.slice(Math.max(0, pos - 12), pos + term.length + 25);
+      for (const m of near.matchAll(YEARS_RE)) {
+        const y = parseInt(m[1], 10);
+        if (y > 0 && y <= 50) ev.years = Math.max(ev.years, y);
+      }
+      const wide = src.slice(Math.max(0, pos - 30), pos + term.length + 40);
+      if (LECTURE_RE.test(wide)) ev.lecture = true;
+      if (VOLUME_RE.test(wide)) ev.volume = true;
+      pos = src.indexOf(term, pos + term.length);
+    }
+  }
+  return ev;
+}
+
+function domainScore(ev: DomainEvidence, w: { base: number; perYear: number; lecture: number; volume: number; mentionMax: number }): number {
+  if (ev.mentions === 0) return 0;
+  return w.base
+    + Math.min(ev.years, 15) * w.perYear
+    + (ev.lecture ? w.lecture : 0)
+    + (ev.volume ? w.volume : 0)
+    + Math.min((ev.mentions - 1) * 2, w.mentionMax);
+}
+
+function describe(label: string, ev: DomainEvidence): string {
+  const parts = [`${label} 분야`];
+  if (ev.years) parts.push(`경력 ${ev.years}년`);
+  if (ev.lecture) parts.push(ev.volume ? '관련 강의 이력 풍부' : '관련 강의 이력');
+  return `${parts.join(' · ')} (${ev.terms.slice(0, 2).join('·')})`;
+}
+
 export function scoreInstructor(inst: any, input: MatchInput): MatchedInstructor | null {
   if (!formatAllowed(input.format_pref, inst.lecture_format)) return null;
 
   const tags = parseArr(inst.specialty_tags);
   const tagSet = new Set(tags.map(norm));
-  const profileText = [inst.bio_short, inst.career_summary].filter(Boolean).join(' ');
+  const profileText = [inst.bio_short, inst.career_summary].filter(Boolean).join('\n');
 
-  let score = 0;
   const reasons: string[] = [];
 
-  // 1) 전문 분야 태그
-  const matchedTags = input.tags.filter(t => tagSet.has(norm(t)));
-  if (matchedTags.length) {
-    score += Math.min(matchedTags.length, 3) * 15;
-    reasons.push(`필요 분야 일치: ${matchedTags.join(', ')}`);
-  }
-
-  // 2) 업종 경험
-  let domainHits = 0;
+  // 1) 업종 도메인 (가장 큰 비중)
+  let industryScore = 0;
   const indTerms = input.industry ? INDUSTRY_TERMS[input.industry] : undefined;
   if (indTerms) {
-    const hit = findTerms(profileText, indTerms);
-    if (hit.length) {
-      score += 20; domainHits++;
-      reasons.push(`${input.industry} 분야 경력 (${hit.slice(0, 2).join('·')})`);
-    }
+    const ev = domainEvidence(profileText, indTerms);
+    industryScore = domainScore(ev, { base: 25, perYear: 2, lecture: 10, volume: 5, mentionMax: 10 });
+    if (industryScore) reasons.push(describe(input.industry!, ev));
   }
 
-  // 3) 직무 경험
+  // 2) 직무 도메인
+  let jobScore = 0;
   const jobTerms = input.job_role ? JOB_TERMS[input.job_role] : undefined;
   if (jobTerms) {
-    const hit = findTerms(profileText, jobTerms);
-    if (hit.length) {
-      score += 15; domainHits++;
-      reasons.push(`${input.job_role} 직무 관련 (${hit.slice(0, 2).join('·')})`);
-    }
+    const ev = domainEvidence(profileText, jobTerms);
+    jobScore = domainScore(ev, { base: 12, perYear: 1, lecture: 6, volume: 3, mentionMax: 8 });
+    if (jobScore) reasons.push(describe(`${input.job_role} 직무`, ev).replace(' 직무 분야', ' 직무'));
   }
 
-  // 4) 고민 키워드 (태그와 겹치는 키워드는 이미 반영했으므로 제외)
+  // 3) AI 기술 태그 (보조)
+  const matchedTags = input.tags.filter(t => tagSet.has(norm(t)));
+  const tagScore = Math.min(matchedTags.length, 3) * 6;
+  if (matchedTags.length) reasons.push(`필요 AI 분야: ${matchedTags.join(', ')}`);
+
+  // 4) 고민 키워드 (태그와 겹치는 키워드 제외)
   const freeKw = input.keywords.filter(k => k && !matchedTags.some(t => norm(t) === norm(k)));
   const kwHits = findTerms(profileText, freeKw);
-  if (kwHits.length) {
-    score += Math.min(kwHits.length, 3) * 5;
-    reasons.push(`경력에 '${kwHits.slice(0, 3).join(', ')}' 포함`);
-  }
+  const kwScore = Math.min(kwHits.length, 3) * 4;
+  if (kwHits.length) reasons.push(`경력에 '${kwHits.slice(0, 3).join(', ')}' 포함`);
 
-  const relevance = score;
+  const relevance = industryScore + jobScore + tagScore + kwScore;
+  if (relevance === 0) return null; // 배지·형태만으로는 추천하지 않음
 
-  // 5) 교육 형태 정확 일치
+  let score = relevance;
   if (input.format_pref && inst.lecture_format === input.format_pref) {
-    score += 3;
+    score += 2;
     reasons.push(`${input.format_pref} 강의 전문`);
   }
-
-  // 6) 바이브 코딩 (가산점)
   if (inst.is_vibe_coder === 1 || inst.is_vibe_coder === true) {
-    if (input.goal === '직접 개발') { score += 10; reasons.push('바이브 코딩 실전 경험 (직접 개발 목표)'); }
-    else { score += 3; }
+    if (input.goal === '직접 개발') { score += 8; reasons.push('바이브 코딩 실전 경험 (직접 개발 목표)'); }
+    else score += 2;
   }
 
-  // 관련성이 전혀 없으면 추천하지 않음 (배지·형태만으로 추천되는 일 방지)
-  if (relevance === 0) return null;
-
-  return { ...inst, match_score: score, match_reasons: reasons, _tagHits: matchedTags.length, _domainHits: domainHits };
+  return { ...inst, match_score: score, match_reasons: reasons, _ind: industryScore, _job: jobScore, _tagHits: matchedTags.length };
 }
 
 export function matchInstructors(input: MatchInput, instructors: any[], limit = 3): MatchedInstructor[] {
@@ -136,10 +174,11 @@ export function matchInstructors(input: MatchInput, instructors: any[], limit = 
     .filter((x): x is MatchedInstructor => x !== null)
     .sort((a, b) =>
       b.match_score - a.match_score ||
+      b._ind - a._ind ||
+      b._job - a._job ||
       b._tagHits - a._tagHits ||
-      b._domainHits - a._domainHits ||
       String(b.updated_at || '').localeCompare(String(a.updated_at || ''))
     )
     .slice(0, limit)
-    .map(({ _tagHits, _domainHits, ...rest }) => rest as MatchedInstructor);
+    .map(({ _ind, _job, _tagHits, ...rest }) => rest as MatchedInstructor);
 }
