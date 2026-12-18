@@ -318,10 +318,59 @@
   }
 
   // ==========================================
+  // 강사 본인 프로필 수시 조회 (/instructor/my)
+  // ==========================================
+  const lookupForm = document.getElementById('instructor-lookup-form');
+  if (lookupForm) {
+    const errBox = document.getElementById('lookup-error');
+    const submitBtn = document.getElementById('lookup-submit-btn');
+    lookupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+      const fd = new FormData(lookupForm);
+      const payload = {
+        name: String(fd.get('name') || '').trim(),
+        email: String(fd.get('email') || '').trim(),
+        phone: String(fd.get('phone') || '').trim(),
+      };
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const r = await axios.post('/instructor/api/my-lookup', payload);
+        if (r.data && r.data.ok && r.data.edit_url) {
+          toast('본인 확인 완료! 내 프로필 수정 화면으로 이동합니다.', 'success');
+          window.location.href = r.data.edit_url;
+        } else {
+          const msg = (r.data && r.data.error) || '일치하는 강사 정보를 찾을 수 없습니다.';
+          if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
+          toast(msg, 'error');
+        }
+      } catch (err) {
+        const msg = (err.response && err.response.data && err.response.data.error) || '조회 중 오류가 발생했습니다.';
+        if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
+        toast(msg, 'error');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+
+  // ==========================================
   // 강사 자가 수정 폼
   // ==========================================
   const editForm = document.getElementById('instructor-edit-form');
   if (editForm) {
+    const copyLinkBtn = document.getElementById('copy-edit-link-btn');
+    if (copyLinkBtn) {
+      copyLinkBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          toast('내 전용 수정 링크가 클립보드에 복사되었습니다.', 'success');
+        } catch {
+          toast('주소창의 URL을 직접 복사해주세요.', 'info');
+        }
+      });
+    }
+
     const editVibeContainer = document.getElementById('edit-vibe-projects');
     const editAddBtn = document.getElementById('edit-add-vibe-btn');
     let initialProjects = [];
@@ -330,20 +379,20 @@
     function editVibeCard(idx, data) {
       data = data || {};
       const div = document.createElement('div');
-      div.className = 'border border-slate-200 rounded-lg p-4 bg-slate-50';
+      div.className = 'vibe-edit-card rounded-xl border border-glass-border bg-surface-container-lowest/70 p-4';
       div.innerHTML = `
         <div class="flex justify-between items-center mb-3">
-          <strong class="text-sm">프로젝트 #${idx + 1}</strong>
-          <button type="button" class="text-rose-500 text-xs hover:underline" data-remove>삭제</button>
+          <strong class="text-sm text-electric-cyan">프로젝트 #${idx + 1}</strong>
+          <button type="button" class="text-rose-400 text-xs hover:underline" data-remove>삭제</button>
         </div>
         <div class="grid sm:grid-cols-2 gap-3">
-          <input data-vibe="name" class="input-field" placeholder="이름" value="${escapeAttr(data.name)}" />
-          <input data-vibe="tools" class="input-field" placeholder="사용 AI 도구" value="${escapeAttr(data.tools)}" />
+          <input data-vibe="name" class="form-input" placeholder="앱/프로젝트 이름" value="${escapeAttr(data.name)}" />
+          <input data-vibe="tools" class="form-input" placeholder="사용 AI 도구 (예: Claude + Cursor)" value="${escapeAttr(data.tools)}" />
         </div>
-        <textarea data-vibe="desc" class="input-field mt-3" rows="2" maxlength="200" placeholder="설명">${escapeText(data.desc)}</textarea>
+        <textarea data-vibe="desc" class="form-input mt-3" rows="2" maxlength="200" placeholder="간단 설명 (최대 200자)">${escapeText(data.desc)}</textarea>
         <div class="grid sm:grid-cols-2 gap-3 mt-3">
-          <input data-vibe="url" type="url" class="input-field" placeholder="실행 URL" value="${escapeAttr(data.url)}" />
-          <input data-vibe="github" type="url" class="input-field" placeholder="GitHub" value="${escapeAttr(data.github)}" />
+          <input data-vibe="url" type="url" class="form-input" placeholder="실행 URL (선택)" value="${escapeAttr(data.url)}" />
+          <input data-vibe="github" type="url" class="form-input" placeholder="GitHub / 배포 링크 (선택)" value="${escapeAttr(data.github)}" />
         </div>
       `;
       div.querySelector('[data-remove]').addEventListener('click', () => div.remove());
@@ -363,9 +412,9 @@
       const fd = new FormData(editForm);
       const vibe = [];
       editVibeContainer.querySelectorAll('[data-vibe="name"]').forEach((el) => {
-        const card = el.closest('div.border');
+        const card = el.closest('.vibe-edit-card') || el.closest('div.border');
         const name = el.value.trim();
-        if (!name) return;
+        if (!name || !card) return;
         vibe.push({
           name,
           tools: card.querySelector('[data-vibe="tools"]').value.trim(),
@@ -374,6 +423,7 @@
           github: card.querySelector('[data-vibe="github"]').value.trim(),
         });
       });
+      const feePublicEl = editForm.querySelector('input[name="fee_public"]');
       const payload = {
         name: fd.get('name'),
         region: fd.get('region'),
@@ -385,14 +435,17 @@
         career_summary: fd.get('career_summary'),
         portfolio_url: fd.get('portfolio_url'),
         sns_url: fd.get('sns_url'),
+        fee_range: fd.get('fee_range'),
+        fee_public: feePublicEl && feePublicEl.checked ? 1 : 0,
         vibe_coding_projects: vibe,
       };
       try {
         const r = await axios.post('/instructor/api/edit/' + token, payload);
-        if (r.data.ok) toast('프로필이 저장되었습니다', 'success');
-        else toast(r.data.error, 'error');
+        if (r.data.ok) toast('프로필이 저장되었습니다! (수정 링크 유효기간 90일 연장)', 'success');
+        else toast(r.data.error || '저장 실패', 'error');
       } catch (err) {
-        toast('저장 실패', 'error');
+        const msg = (err.response && err.response.data && err.response.data.error) || '저장 실패';
+        toast(msg, 'error');
       }
     });
   }
