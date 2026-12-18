@@ -5,7 +5,8 @@ import {
   LECTURE_FORMATS, REGIONS,
 } from '../lib/types';
 import { uuid, getClientIp, safeJsonArray } from '../lib/utils';
-import { generateCurriculum, matchInstructors } from '../lib/claude';
+import { generateCurriculum } from '../lib/claude';
+import { matchInstructors } from '../lib/matching';
 
 const app = new Hono<{ Bindings: Bindings }>();
 
@@ -297,21 +298,23 @@ app.post('/api/generate', async (c) => {
     const allApproved = await c.env.DB.prepare(
       `SELECT * FROM instructors WHERE status = 'approved'`
     ).all<any>();
+    const tags = result.tags || [];
+    const keywords = result.keywords || [];
     const matched = matchInstructors(
-      result.keywords || [],
-      allApproved.results || [],
-      body.region
+      {
+        tags,
+        keywords,
+        industry: body.industry,
+        job_role: body.job_role,
+        goal: body.goal,
+        format_pref: body.format_pref,
+      },
+      allApproved.results || []
     );
 
-    // 상담 로그 저장
+    // 상담 로그 저장 (매칭 키워드·근거 포함 — 0003 마이그레이션 전이면 기존 컬럼만 저장)
     const id = uuid();
-    await c.env.DB.prepare(`
-      INSERT INTO consultations (
-        id, industry, job_role, ai_experience, pain_point, goal,
-        format_pref, budget, region, contact_email,
-        generated_curriculum, matched_instructor_ids, client_ip
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(
+    const baseValues = [
       id,
       body.industry || null, body.job_role || null, body.ai_experience || null,
       body.pain_point || null, body.goal || null,
@@ -319,8 +322,29 @@ app.post('/api/generate', async (c) => {
       body.contact_email || null,
       result.curriculum || null,
       JSON.stringify(matched.map(m => m.id)),
-      ip
-    ).run();
+      ip,
+    ];
+    const matchDetail = JSON.stringify(matched.map(m => ({
+      id: m.id, name: m.name, score: m.match_score, reasons: m.match_reasons,
+    })));
+    try {
+      await c.env.DB.prepare(`
+        INSERT INTO consultations (
+          id, industry, job_role, ai_experience, pain_point, goal,
+          format_pref, budget, region, contact_email,
+          generated_curriculum, matched_instructor_ids, client_ip,
+          match_tags, match_keywords, match_detail
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(...baseValues, JSON.stringify(tags), JSON.stringify(keywords), matchDetail).run();
+    } catch {
+      await c.env.DB.prepare(`
+        INSERT INTO consultations (
+          id, industry, job_role, ai_experience, pain_point, goal,
+          format_pref, budget, region, contact_email,
+          generated_curriculum, matched_instructor_ids, client_ip
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(...baseValues).run();
+    }
 
     // 추천 강사를 안전한 형태로 변환
     const instructorCards = matched.map(m => ({
@@ -329,15 +353,18 @@ app.post('/api/generate', async (c) => {
       region: m.region,
       bio_short: m.bio_short,
       specialty_tags: safeJsonArray<string>(m.specialty_tags),
+      lecture_format: m.lecture_format,
       is_vibe_coder: m.is_vibe_coder === 1,
       match_score: m.match_score,
+      match_reasons: m.match_reasons,
     }));
 
     return c.json({
       ok: true,
       consultation_id: id,
       curriculum: result.curriculum,
-      keywords: result.keywords,
+      tags,
+      keywords,
       instructors: instructorCards,
     });
   } catch (e: any) {

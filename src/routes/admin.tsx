@@ -468,6 +468,17 @@ app.get('/consultations', async (c) => {
               {r.format_pref && <div><strong>형태:</strong> {r.format_pref}</div>}
               {r.budget && <div><strong>예산:</strong> {r.budget}</div>}
               {r.region && <div><strong>지역:</strong> {r.region}</div>}
+              {r.match_tags && <div><strong>매칭 분야:</strong> {safeList(r.match_tags).join(', ')}</div>}
+              {r.match_keywords && <div><strong>매칭 키워드:</strong> {safeList(r.match_keywords).join(', ')}</div>}
+              {r.match_detail && (
+                <div><strong>추천 강사·근거:</strong>
+                  <ul class="list-disc ml-5 mt-1">
+                    {safeList<any>(r.match_detail).map((m: any) => (
+                      <li>{m.name} ({m.score}점) — {(m.reasons || []).join(' / ')}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {r.generated_curriculum && (
                 <div class="mt-3">
                   <strong>생성된 커리큘럼:</strong>
@@ -482,6 +493,10 @@ app.get('/consultations', async (c) => {
     { title: '상담 로그' }
   );
 });
+
+function safeList<T = string>(v: any): T[] {
+  try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
+}
 
 // ============================================
 // 컴포넌트

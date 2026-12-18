@@ -640,6 +640,16 @@
       resultDiv.style.maxWidth = '100%';
       resultDiv.innerHTML = `
         <div class="prose-curriculum">${markdownToHtml(data.curriculum || '')}</div>
+        ${(data.tags && data.tags.length) || (data.keywords && data.keywords.length) ? `
+          <div class="mt-4">
+            <h3 class="font-bold text-sm mb-2">🔑 핵심 키워드</h3>
+            <div class="flex flex-wrap gap-1.5">
+              ${(data.tags || []).map(t => `<span class="badge text-[11px]" style="background:#e0f2fe;color:#075985">${escapeHtml(t)}</span>`).join('')}
+              ${(data.keywords || []).filter(k => !(data.tags || []).includes(k)).map(k => `<span class="badge text-[11px]" style="background:#f1f5f9;color:#334155">#${escapeHtml(k)}</span>`).join('')}
+            </div>
+            <div class="text-[10px] text-brand-sub mt-1">파란색은 강사 매칭에 쓰인 전문 분야입니다.</div>
+          </div>
+        ` : ''}
         ${data.instructors && data.instructors.length > 0 ? `
           <div class="mt-6 pt-6 border-t border-slate-200">
             <h3 class="font-bold text-base mb-3"><i class="fas fa-users text-brand-secondary"></i> 추천 강사 (${data.instructors.length}명)</h3>
@@ -650,8 +660,12 @@
                     <strong class="text-sm">${escapeHtml(i.name)}</strong>
                     ${i.is_vibe_coder ? '<span class="badge badge-vibe text-[10px]">바이브</span>' : ''}
                   </div>
-                  <div class="text-[11px] text-brand-sub mb-1">${escapeHtml(i.region)}</div>
+                  <div class="text-[11px] text-brand-sub mb-1">${escapeHtml(i.region)}${i.lecture_format ? ' · ' + escapeHtml(i.lecture_format) : ''}</div>
                   <div class="text-xs text-brand-ink line-clamp-2">${escapeHtml(i.bio_short)}</div>
+                  ${i.match_reasons && i.match_reasons.length ? `
+                    <ul class="text-[11px] text-brand-ink mt-2 space-y-0.5">
+                      ${i.match_reasons.map(r => `<li>✓ ${escapeHtml(r)}</li>`).join('')}
+                    </ul>` : ''}
                   <div class="text-[10px] text-brand-secondary mt-2">매칭 점수: ${i.match_score}</div>
                 </a>
               `).join('')}
